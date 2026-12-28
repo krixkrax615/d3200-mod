@@ -22,6 +22,15 @@ Evidence tags: `[code]` static/disassembly, `[emulator]`, `[camera]`, `[doc clai
   file without holding movie record; the mechanism remains `[unknown]`.
 - Removed from the new card: `.Spotlight-V100/`, `.fseventsd/`,
   `DCIM/100MSDCF/._DSC01632.ARW`.
+- `[camera]` Raw read-only MBR/VBR dump of the new card (2026-12-28):
+  - MBR signature `55 AA`; entry0: boot flag `0x00`, type **`0x07`**,
+    start LBA **65536** (`0x10000` = 32 MiB), sector count 499679232,
+    CHS end `FE FF FF`; **MBR byte `0x0D` = `0x00`**.
+  - VBR at 32 MiB: `EB 76 90` + `EXFAT   ` at +3, bytes `0x0B..0x3F` all zero,
+    512-byte sectors (`shift 9`), 512-byte clusters (`shift 9`), `55 AA`.
+  - This confirms the loader-trap prediction: type `0x07` makes the loader
+    zero the LBA and parse the MBR as a FAT BPB; BPB byte `0x0D` = 0 hits
+    `0x8008ABFA` -> `0x80001006` -> retry -> fast-blink loop.
 
 ## 2. Recovery / loader investigation (3 read-only agents)
 
