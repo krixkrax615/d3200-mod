@@ -1,0 +1,9 @@
+ghidra/
+firmware/
+tools/nikon-firmware-tools/
+graphify-out/
+.git/
+_archive/
+*.bin
+*.exe
+*.gz

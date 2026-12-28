@@ -1,0 +1,33 @@
+# OS / editor junk
+Thumbs.db
+.DS_Store
+desktop.ini
+*.tmp
+*.swp
+*~
+
+# local scratch / private material
+scratch/
+*.log
+local/
+graphify-out/
+evidence/
+decoded-d3200/
+
+# third-party toolchain (clone separately: see README)
+tools/nikon-firmware-tools/
+
+# firmware images are Nikon-derived or build artifacts - never redistribute
+firmware/*
+!firmware/README.md
+firmware/recovery/
+
+# Ghidra decompilation derived from Nikon firmware - not included
+ghidra/*
+!ghidra/README.md
+
+# compiled artifacts
+__pycache__/
+*.pyc
+tools/fr-harness/*.class
+tools/usb-read/*.exe

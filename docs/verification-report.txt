@@ -1,0 +1,43 @@
+=== stock file ===
+  size=13893762  md5=4aa15d2a092a0ae8a84672394a553fc2  (matches known-good)
+  block CRCs validated against Nikon's own file (algorithm ground truth):
+    block0: stored=CF15 computed=CF15  OK
+    block1: stored=AD8B computed=AD8B  OK
+
+=== build: video64-liveview  (ids [7, 8]) ===
+  size=13893762  md5=f4feeab5c2cbc165ad1f3591b25af378
+  container header+block table identical to stock: OK
+  block CRCs in patched image:
+    block0: stored=CF15 computed=CF15  OK
+    block1: stored=2CFF computed=2CFF  OK
+  byte-diff vs stock: 43 bytes at 52 expected positions
+  unexpected changed bytes: 0  OK
+  inverse-patch round-trip md5 = 4aa15d2a092a0ae8a84672394a553fc2  == STOCK OK
+  identical to reference C tool (nikon_patch.c) output: OK
+
+=== build: video64-liveview-hdmi  (ids [7, 8, 1]) ===
+  size=13893762  md5=d051b72bff5ab503e31fdc8bd0c20d00
+  container header+block table identical to stock: OK
+  block CRCs in patched image:
+    block0: stored=CF15 computed=CF15  OK
+    block1: stored=E9D2 computed=E9D2  OK
+  byte-diff vs stock: 91 bytes at 100 expected positions
+  unexpected changed bytes: 0  OK
+  inverse-patch round-trip md5 = 4aa15d2a092a0ae8a84672394a553fc2  == STOCK OK
+  identical to reference C tool (nikon_patch.c) output: OK
+
+=== build: full-with-lossless  (ids [7, 8, 1, 9]) ===
+  size=13893762  md5=e686b147648f5273cb3a5c9a062b385f
+  container header+block table identical to stock: OK
+  block CRCs in patched image:
+    block0: stored=CF15 computed=CF15  OK
+    block1: stored=51C2 computed=51C2  OK
+  byte-diff vs stock: 131 bytes at 144 expected positions
+  unexpected changed bytes: 0  OK
+  inverse-patch round-trip md5 = 4aa15d2a092a0ae8a84672394a553fc2  == STOCK OK
+
+=== invariant: full == official(7,8,1) + patch9 only ===
+  diffs vs official(7,8,1): 42 bytes; outside patch9+CRC: 0
+  OK — lossless patch is the only delta
+
+ALL CHECKS PASSED ✓
