@@ -486,3 +486,20 @@ CODECPROBE1 (id 131, PLAY6B base):
 - Build **SPSCP2-MB34-QPR3** = BF1A-UV + 147+121+122+159: MD5 `cebaa0e1a7b0eaf9f98af43bd1a10dd1`, verify/preflash OK,
   recovery `SPSCP2-MB34-QPR3-main-program.bin` MD5 `fc02c5c19418dcb157e46e31d4d48bc9`, copied to card.
 
+
+
+## BMIN40 (id 160): driver-B 0x014E696C 8 -> 40
+
+- `[camera]` QPR3 (id 159) froze the camera when record was pressed; QPR3 was not run further and remains a probe-only dead end.
+- `[code]` Encoder-parameter agent correction: descriptor QP/slice word is `0x014D4A64` (not `4A44`), packed from
+  `desc+0x7A..0x7D` = `(C7AB4+0x26 & 3)<<24 | (C7AB4+0x27)<<16 | (C7AB4+0x28)<<8 | slice-QP`. `C7AB4+0x27/+0x28`
+  behave like bounded signed deblock/slice offsets. `0x014E6958/F6958` is written only once at recording start from
+  C76B4; the later C76B4 update never rewrites hardware 6958.
+- `[code]` Driver-B setup writes `0x014E6968=40`, `0x014E696C=8`, `0x014E695C=3000`, `0x6970=1`. Strongest untested
+  real-quantizer candidates are these limits and the per-frame `C755C` -> `0x014E/F6994` 6-bit signed table path.
+- Patch **id 160 BMIN40**: s11 plaintext `0x0148770A` (`LDI:8 #0x08,R1`) -> `LDI:8 #0x28,R1` (8 -> 40); container
+  block-1 file 0x53D56 bytes `D0 08` -> `D2 08`.
+- Build **SPSCP2-MB34-BMIN40** = BF1A-UV base + 147 + 121 + 122 + 160: MD5 `2b03eceab33d08a33e6740a0d5ff2781`,
+  verify-image focused (PLAY6B + new build) ALL CHECKS PASSED, preflash OK, recovery
+  `SPSCP2-MB34-BMIN40-main-program.bin` MD5 `83b5d1a16552d9d0246cbb2c8518d1e2`, copied to card
+  `D:/D3200_0104.bin` (MD5 matches). Camera test pending.

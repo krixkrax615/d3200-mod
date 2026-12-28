@@ -91924,6 +91924,28 @@
       ],
       "blocked": null,
       "notes": "Agent probe design. Hooks s11 0x0148104E normal submit (filter R5==0xC785C) and 0x0148BC08 skip path; both to s09 cave flash 0xAA800 runtime 0x82A8161C (normal) / 0x82A817E4 (skip). Normal bank work+0x1BA0 writes magic QPR3, counter, C76B4, C750C, C7504, CACC8, C7B90, C7AB4+24..28, C7BF8/BFC, desc +76..79 corrected (0xC78D4/D8), C7514, C7BB0/BB4, frame type, 0x014D4A44, 0x014E/F6958, 0x014E/F653C, setup regs 695C/696C/6970, stats F6A8C..6B2C. Skip bank work+0x1C30 magic QPS3, counter, CACC8, C7B90, C7AB4+24..28, C76B4, C750C, C7BF8/BFC, frame type, desc, 4A44. Work scratch 0x1BA0..0x1C67; read FR 0xC089D3A0 len0xE0. Base P0 BF1A-UV+147+121+122. Not camera-tested."
+    },
+    {
+      "id": 160,
+      "level": "Experimental",
+      "name": "BMIN40: force driver-B register 0x014E696C/0xF696C from 8 to 40 (candidate min-QP clamp)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 343382,
+          "orig": [
+            208,
+            8
+          ],
+          "patch": [
+            210,
+            8
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Driver-B setup code at s11 0x0148770A LDI:8 #0x08,R1; STH to 0x014E/F696C (0x14876F6..0x148770C). Agent ranked candidate: forcing 696C=40 tests whether this is the min-QP/QP floor limit; if it pins quantizer coarse, full frames should shrink dramatically. Plaintext c081 -> c281 (#40,R1); flash file 0x53D56 ct d008 -> d208. Base SPSCP2-MB34 (BF1A-UV+147+121+122), no FQP/QSCALE/QPR probe. Not camera-tested."
     }
   ]
 }

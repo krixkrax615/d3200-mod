@@ -16,6 +16,7 @@ Checks:
 """
 import hashlib
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -207,6 +208,7 @@ def main():
         'SPSCP2-MB34-QPR2': (PROJ / 'firmware' / 'experimental' / 'D3200_0104_mod-SPSCP2-MB34-QPR2.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 103, 104, 105, 106, 108, 109, 120, 121, 122, 147, 157]),
         'SPSCP2-MB34-QPR3': (PROJ / 'firmware' / 'experimental' / 'D3200_0104_mod-SPSCP2-MB34-QPR3.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 103, 104, 105, 106, 108, 109, 120, 121, 122, 147, 159]),
         'SPSCP2-MB34-FQP36': (PROJ / 'firmware' / 'experimental' / 'D3200_0104_mod-SPSCP2-MB34-FQP36.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 103, 104, 105, 106, 108, 109, 120, 121, 122, 147, 152]),
+        'SPSCP2-MB34-BMIN40': (PROJ / 'firmware' / 'experimental' / 'D3200_0104_mod-SPSCP2-MB34-BMIN40.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 103, 104, 105, 106, 108, 109, 120, 121, 122, 147, 160]),
         'COMBO1': (PROJ / 'firmware' / 'experimental' / 'D3200_0104_mod-COMBO1.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 129, 137]),
         'BF1A2-rec': (PROJ / 'firmware' / 'failed' / 'D3200_0104_mod-BF1A2-rec.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 103, 104, 105, 106, 108, 109, 116]),
         'E1984': (PROJ / 'firmware' / 'failed' / 'D3200_0104_mod-E1984.bin', [8, 24, 40, 53, 54, 56, 57, 58, 59, 60, 61, 68, 70, 90, 93, 96, 100, 101, 102, 116]),
@@ -223,7 +225,14 @@ def main():
         'LV64-BITRATE64': (PROJ / 'firmware' / 'D3200_0104_mod-LV64-BITRATE64.bin', [8, 24]),
     }
 
+    only = {s.strip() for s in os.environ.get('VERIFY_ONLY', '').split(',') if s.strip()}
+    if only:
+        missing_names = sorted(only - set(builds))
+        if missing_names:
+            print('VERIFY_ONLY names not in builds: ' + ', '.join(missing_names)); return 2
     for name, (path, sel) in builds.items():
+        if only and name not in only:
+            continue
         print(f'\n=== build: {name}  (ids {sel}) ===')
         if not path.exists():
             # Historical build files were not retained in firmware/. Skipping them is
