@@ -149,3 +149,19 @@ PLAY6B baseline vs MB34:
      registers or encoder microcode s06-s08; not yet identified).
   3. If high-bitrate output is usable, resolve new-card loader trap (FAT32/
      cleaner card) or use old card within 64 Mbps.
+
+## 6. Recovery/card fix options (set aside, not implemented)
+
+The recovery/card investigation is paused here; the old 32 GB FAT32 card remains
+the safe recording card (finalizes up to ~64 Mbps). Theoretical fixes if revisited:
+- Card-side (safest): back up the new 256 GB card and repartition/reformat as
+  FAT32 (MBR type `0x0C`, cluster <=32 KiB) so the resident loader can mount it
+  and exit via `0x80081944` to main instead of hitting the `0x80001006` blink trap.
+- Hook-side (medium risk): add a settling delay / double-sample of bit7 of
+  `0x50000119` in the `0xD5C00` hook to prevent false-low buttonless loader entry;
+  requires expanding protected hook range and emulator proof.
+- Loader-side (higher risk): patch card-task retry-failure path to call
+  `0x80081944` instead of entering the fast-blink loop; touches loader/ramcode
+  and protected/safety-critical boot paths.
+- Raw new-card evidence: MBR type `0x07`, start LBA 65536 (32 MiB), MBR byte
+  `0x0D = 0x00`; VBR `EB 76 90 "EXFAT   "`, 512 B sectors/clusters.
