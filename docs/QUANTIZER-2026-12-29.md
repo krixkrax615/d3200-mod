@@ -83,6 +83,51 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 5. Stop condition: any experiment changing full-frame avg >25% identifies a
    real quantizer control; otherwise pivot to dumping/decrypting s06-s08.
 
+## Offline decryption breakthrough + recovered A s06 code (W7 agent)
+
+- `[computed]` Existing runtime plaintext dumps of variant A s01-s05 plus image
+  ciphertext yield **92,304 bytes of contiguous keystream** `K[0:0x16890]`
+  (`K_0_16890.bin`), ending where A s06 starts. Reused on variant B at equal
+  cumulative offsets, it cleanly decrypts **B s10-s14 fully** and **B s15 prefix
+  bytes 0..0x4E58** (FR code). Remaining opaque ~48 KB (A s06 rest, A s07/s08,
+  B s15 tail, B s16, B s17).
+- `[computed]/[inference]` XOR D over cum `0x1BE24..0x1C224` disassembles as
+  active A s06 tail at VA `0x01085594..0x01085994` (488 instructions, zero
+  invalid branches/bad stack), implying B s17 plaintext is zero. Recovered:
+  - `0x01085586` / `0x01085618`: 11-way threshold selectors returning table
+    bytes;
+  - `0x010856A6`: struct-based helper calling them, multiplies by 0x18, shifts
+    #10, accumulates (rate/parameter-selection flavour `[inference]`);
+  - **`0x01085822`: clamp(R4+R5, 1, 51)** (`0x33` max), a strong candidate for a
+    QP/quantizer-index clamp in the encoder core.
+- `[computed]` A s05 full plaintext at `0x01040000`: first `0xD4` bytes are the
+  53 Qstep values (round(51*2^(i/6))), followed by scan/threshold byte tables
+  not touched by QTBLX2 (which scales only first 212 B). Runtime dump of
+  `0x01040000` 8 KB shows live second-core workspace/tables beyond s05.
+- `[code]` Block0 has no Qstep table/driver-A table/codec address refs.
+- `[camera]/[computed]` Existing `qtablex2.mov` capture (4 min after QTBLX2
+  build): 271 frames, 96 tiny, full-frame avg 504.5 KB vs ~522-549 KB baseline
+  -> QTBLX2 likely already camera-tested and negative/weak; doc stale.
+- `[code]` New patches added to DB:
+  - **910 AQCLAMP_MAX30**: A s06 clamp max 51->30 (VA `0x01085826/2E`).
+  - **911 AQCLAMP_FORCE40**: force clamp return to 40 (VA `0x01085832/34`).
+  - 912 QTBL_X4, 913 QTBL_ALLMAX, 914 QTBL_ALLMIN (Qstep table diagnostics).
+- Built/verified SPSCP2-MB34 base builds (all verify + preflight OK):
+  - `SPSCP2-MB34-AQCLAMP_MAX30` MD5 `3ac106e870a3ba155fc9c4bb1bc8c214`,
+    recovery `982a986d6b140777bf8ff3ac71a0a662`
+  - `SPSCP2-MB34-AQCLAMP_FORCE40` MD5 `4c2852bf9d4c26d9f98f9b1ff7520883`,
+    recovery `7bc962e08d7aeb077213b95ff7e051d9`
+  - `SPSCP2-MB34-QTBL_X4` MD5 `00aaff40f44f892eaeeb44d80769db7e`,
+    recovery `cdc9cf8a9891b0afc5a0ce9acc6da785`
+  - `SPSCP2-MB34-QTBL_ALLMAX` MD5 `acc06ceefd517e34d2200f3f2d217efc`,
+    recovery `05a51d16cd5c981f1c50720aef3e83b7`
+- Recommended camera order: AQCLAMP_FORCE40 or MAX30 first (targets recovered
+  active A s06 code), then QTBL_X4 / ALLMAX if needed; also read live
+  `0x01040000..0x01041FFF` via probe; never redirect download targets.
+- Artifacts (temp only): `%TEMP%/opencode/w7_quant_final/` (report
+  `REPORT-w7-quant-decrypt.md`, `b_s10..b_s15_prefix.asm`, `a_s05_plain.bin`,
+  `a_s06_tail_va01085594.asm`, patch JSONs 910-914, runtime dump).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
