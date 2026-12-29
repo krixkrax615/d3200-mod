@@ -365,3 +365,29 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   finalize writes fail; or a post-entry finalize FS write fails. W9 warned of
   this open-chunk caveat. Wave-11 agent launched to trace normal finalize
   failure and design FS0C chunk-close cave/probe.
+
+## WPROBE2 camera result — Ribery interrupt error is the force-stop source
+
+- `[camera]` `SPSCP2-MB34-WPROBE2` (id929, image `402b9c8e9ca4aeacd4deeaaa22753074`)
+  on full 256GB FAT32 card auto-stopped; dump `evidence/usb/wprobe2_work.bin`
+  MD5 `f7c7f358f109320e5b7fb7dd62425f14` (FR C089D490 len 0x370), parsed by
+  `writer-audit/w9/wprobe2_parse.py`:
+  - diagnosis: **RIBERY_INTERRUPT_ERROR 0x6A9C6/0x6AAEE (codec status bit
+    0x100) -> event37 bit 0x1000**.
+  - ring seq1 site6 `6A9C6_ribery_err1`: **ws=0, info=3, factor=9,
+    status_at_m8=0, status_at_m6=0x100**, R8=0x9d28fc28.
+  - ring seq2 site8 `65586_force_stop_state_read`: ws=0, event37_mask=0x111103,
+    R9_slow_latch=0.
+  - ring seq3 site10 `6559A_state0_write`: wrote state=4 (stock fatal), R0=4.
+  - counters: 6A9C6_ribery_err1=1, 6AAEE=0, 63920=0, 5F20A=0, 64FBA=0,
+    6558E=0, writer-local fails=0, 6A8BE watchdog=0, 63F86 fs error cb=0;
+    init_count=1 event_count=3 ring_head=3.
+  - Header magic field read 0 (parser warning bad magic) though init_count/ring
+    coherent; WPROBE2 magic write/header offset bug to check.
+- `[camera]/[inference]` The auto-stop is caused by a **Ribery codec interrupt
+  error (status bit 0x100, info=3, factor=9)** while writer state/pool are
+  healthy (ws=0), which sets event 0x37 bit 0x1000 -> 0x65586 state0 branch ->
+  state4 fatal no-moov. Not writer/pool/card-slow-media. FS0 prevented fatal
+  branch (state0, normal finalize entered) but after codec error no moov was
+  written. Wave-12 agent launched to analyze Ribery status bit/info/factor and
+  avoidability/config patch; Wave-11 FS0C agent still tracing finalize failure.
