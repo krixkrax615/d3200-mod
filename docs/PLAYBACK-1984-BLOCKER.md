@@ -272,6 +272,36 @@ Outcome mapping:
   PLAY1984-GOP5M-SPS50 (d05c561c...) record fresh 1080p24 + 720p, ffprobe SPS
   High@5.0, playback.
 
+## Session E prevalidation correction (Wave 10, 2026-12-29)
+
+- `[computed]` 15 of 27 Wave-4 candidate files have container metadata
+  defects (not video payload/tables):
+  - all 10 L* files: duplicate `tkhd` track_ID 12012 on video+audio, stale
+    tkhd durations 33033/33024 instead of 12012;
+  - all 5 X* files: same tkhd defects plus stale `stsd/avc1` entry size 153 vs
+    actual 158/162 (colr overread; ffprobe warnings).
+  Repaired copies (only 8-9 metadata bytes changed; media unchanged; ffprobe
+  0 warnings; full validator pass) are in temp
+  `session_e_validation/repaired/`; use `staging_E1.tsv` MD5s, NOT raw W4
+  originals / old staging script:
+  - L50 repaired `654c9ddc309104acbf736124fdfd9411`
+  - L42 repaired `ad9549efb42c920aa3c13007d6fadbf4`
+  - L41 repaired `807b257802e81e24b372a096cb619418`
+  - L40 repaired `05eb35d97222d973559bcb717e7839d7`
+  - X124 repaired `5a4f6e8a39b06f639fbabf96e9ac8fb9`
+  - D0_12f original `1352ea3c10a40e2a7b47c8e26d5a4fc0` (clean)
+  - B50 original `dcbf9337ad85f1347e2844f8ae437c89` (clean)
+- Conformance caveats: L40 fails MaxFS+MaxBR; L41 fails MaxFS only (clean
+  discriminator); L42/L50 conformant. E42 fails MaxBR at level 4.2 (not a clean
+  level-4.2 positive); E50/E51 conformant. D0 coded 1920 in 1984 container
+  (may look scaled); B50 conformant, both GOPs <3 MiB. X* are x264 controls
+  (no in-band SPS/PPS); 1920-tkhd twins gate-rejected on PLAY1984 (BOTH only).
+- Build audit passed all five PLAY1984/GOP5M/SPS42/SPS50/BOTH builds (31/31
+  checks each; id106/107/9200/9107 verified; SPS42/50 only affect newly
+  recorded SPS, not existing clips). Analyzer gotchas: use "not tested" with
+  space; use "garbled" not "plays garbled"; E5 maps X124 from E1.
+- Operator sheet temp `session_e_validation/OPERATOR_SHEET.md`.
+
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.
