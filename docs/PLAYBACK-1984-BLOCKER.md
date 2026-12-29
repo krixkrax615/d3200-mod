@@ -429,3 +429,37 @@ Sources: two read-only playback agents (2026-12-29); existing docs
   L50-1920-tkhd twin 31dfff92a48b7a49c3f5b17101099114 / E50 newcard
   39db54b0518160da7afaa32f16aea2a4; PDEC2 hook spec temp
   wave15_dec1b/W15-DEC1b-REPORT.md.
+
+## Wave-17/18/19/21: playback no-picture root cause = FR display raster 1984 gap; DISP1984 id9211
+
+- `[code]/[emulator]` Root cause (W17-A + W18 independently): id107 sets FR display
+  width 1984 (`0x7C0`), but raster dispatch `0x60ED4` only recognizes
+  1920/1280/640/320. For 1984 it falls through `0x611CA` with zero raster calls
+  while helper returns success -> no picture/no exit code. R1 display width 1920
+  drew with green artifacts (stride mismatch vs codec 1984).
+- `[code]` 0x60ED4 has three 1984 defects: final gate 0x6114E only 0x780;
+  class flag 0x60EEC..0x60EFA treats only 0x780/0x500 as 1080p (1984 takes
+  wrong ROI preset branches); centering formula 0x61070/0x610FE gives negative
+  d=canvasW-W -> LSR2 mis-round + zero-extended LDUH offset corrupts dest addr.
+- `[code]/[emulator]` **DISP1984 id9211**: hooks 0x60EEC (class flag also true
+  for 0x7C0), 0x610A4 (1984 uses 1920 dest rect E=48,F=1824,G=26,H=1026;
+  16:9 95% scaled rect; other widths original), 0x6114E (final gate accepts
+  0x780 or 0x7C0 -> 0x61156); 140-byte cave at 0x55E100. Emulator proof:
+  patched 1984 -> 0x6158C with type-4/5 descriptors (stride 1984, W 1984,
+  D 1080, base 0x8E000000, UV 0x8E20F000, F 1824, H 1026); stock paths
+  unchanged; 4 full draw passes via 0x609BE.
+- `[code]/[emulator]/[camera pending]` Repo builds (verify+preflight OK):
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-DISP1984` (primary, no 9200):
+    image `f3b234f9ca9ed27a1156a7cad203d4ec`, recovery
+    `245d747578a76130c4eaf6f3a114c355`
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-DISP1984-PDEC` (with 9204):
+    image `3c61e56940cb646021e81d2ac52b2fdc`, recovery
+    `0b9ed7a87879e351799b1b9cd48e82ad`
+- `[camera]` RAM dumps (W19-RAMDUMP): attempt 8 (1984 12f) had 12 submits,
+  valid result records+PTS, display table entry matched, draw returned 0 and
+  frame-complete markers written; failure is visible display raster, not
+  decoder/result production. W17-B: exit3 uses 96 retries; id9200 window
+  23-bit truncation risk unresolved; avoid id9200 for now (all E1 chunks <3MiB).
+- Next camera: flash primary DISP1984 f3b234f9; play DSC_9001 (L50 1984 tkhd),
+  then DSC_9102/9101 controls, DSC_9103/9104/9105; if still hourglass use
+  DISP1984-PDEC 3c61e569 + USB RAM dumps.
