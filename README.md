@@ -160,6 +160,7 @@ python tools/preflash.py firmware/experimental/D3200_0104_mod-NAME.bin
 | [docs/TINY-FRAME-2026-12-29.md](docs/TINY-FRAME-2026-12-29.md) | tiny 65-byte slice investigation, QPR probes, NOSKIPALL build |
 | [docs/CARD-FAT32-BOOT.md](docs/CARD-FAT32-BOOT.md) | full 256 GB FAT32 slow-boot cause, FAT scans, loader limits, FSInfo bypass designs |
 | [docs/WRITER-AUTOSTOP-2026-12-29.md](docs/WRITER-AUTOSTOP-2026-12-29.md) | writer buffer pool (8 x 0x1A0000), slow-media/fatal state-4 no-moov close, 64 KiB granularity, ring reset, candidate mitigations |
+| [docs/QUANTIZER-2026-12-29.md](docs/QUANTIZER-2026-12-29.md) | real quantizer search: job field map (QP only slice-header), ruled-out paths, second-core window, QTBLX2/COREVIS next experiments |
 | [docs/PLAYBACK-1984-BLOCKER.md](docs/PLAYBACK-1984-BLOCKER.md) | in-camera playback rejection of 1984x1080 clips, whitelist/GOP/SPS, test matrix |
 | [docs/ENGINEERING-TEAM.md](docs/ENGINEERING-TEAM.md) | team roles, workstreams, evidence rules, handoff checklist |
 | [docs/FIRMWARE-ARCHIVE-MAP-2026-12-29.md](docs/FIRMWARE-ARCHIVE-MAP-2026-12-29.md) | canonical firmware image/container/section coverage map, stale-claim corrections, per-workstream address/symbol index |
