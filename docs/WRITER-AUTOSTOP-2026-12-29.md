@@ -509,3 +509,26 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   `80ae3566a0b2db547f2e128ff24053a9`, recovery
   `dd2f518c9637233a65be82b6f582a1a0`, verify+preflight OK. Broken FS3C id942
   marked DEPRECATED and removed from verify build list.
+
+## Wave-14 RATE: corrected leaky-bucket model + diagnostic builds
+
+- `[code]/[camera]/[inference]` Reanalysis of 57 clips: soft ceiling near
+  11 frame budgets = target x 0.458 s (3.667 MB at 64 Mbps, 2.750 at 48,
+  5.729 at 100, 6.875 at 120); long finalized clips hit 0.996-1.000 and survive
+  via tiny frames. Estimated hard overflow approx target x 0.5 s; exact value
+  unknown (tolerated peaks 3.720 MB @64, 4.573 MB @80). Auto-stop timing fits
+  t_err approx 0.28 x target / (actual - target) s.
+- `[code]` s02 0x01485162..0x01485194 builds (byte[0x000C0054]<<16)|9 and calls
+  reporter 0x01482C34 which writes work+0x1C88/+0x1C8A and raises interrupt via
+  0x00FD0054=0x100. factor=9 is hard-coded error class; info=3 is byte
+  0x000C0054 (no readable writer). No readable patchable VBV/queue limit; real
+  check in encrypted core/hardware. Error-mask unsafe as production fix
+  (generic reporter covers 62+ sites); ACKONLY diagnostic only.
+- `[code]/[emulator]` Temp verified builds (not repo builds):
+  - SPSCP2-MB34-WPROBE2-SKIP-FS3 image `e2dbb3f6cc39091467c2031a841d5dc1`
+    recovery `a7020ef6eeb33c50aadf811c24adc39e`
+  - SPSCP2-MB34-WPROBE2-SKIP-FS3-ACKONLY image `e0a3d45ca45b6c02f01489203cd6306d`
+    recovery `7767ee89fc0c34090e707290aec99044`
+- Ranked camera matrix in temp wave14_rate/CAMERA-TEST-MATRIX-RATE.md:
+  T1 skip-enabled target-64 telemetry, T2 long B120F16, T3 B80F16-FS3,
+  T4 B100F16, T5 low-detail long runs, T6 clean/stock controls, T7 ACKONLY.
