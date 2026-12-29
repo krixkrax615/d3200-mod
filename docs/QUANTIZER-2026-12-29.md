@@ -414,6 +414,45 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   fallback offline sparse-structure/crib extension or hardware/bus trace; exact
   next steps in temp REPORT-wave5-coreq2.md.
 
+## Wave-6 low-memory/table semantics check (2026-12-29)
+
+- `[code]/[computed]` A s06 low addresses are NOT resident.bin tables:
+  - resident.bin (`0xE0000..0xFFFFF`) is main-CPU loader/RTOS code; bytes at
+    0xE5A42/0xE5D92/0xE5D9C/0xE5E1C/0xF5D74 are mid-instruction code or FF.
+  - Codec-CPU low alias (`docs/CODEC-SIDE-PROBE.md:416`: 0x000Exxxx ->
+    s02 0x0148xxxx; 0x000Fxxxx -> s03 0x0149xxxx) maps 0xE5A42 -> s02
+    0x1485A42 (mid-code), 0xE5D92/5D9C/5E1C -> inside driver-A setup
+    0x1485D50 code, 0xF5D74 -> s03 data inside 0x149519C..., none are H.264
+    scaling tables. Block0/b830104a have no mapping/tables.
+  - `[inference]/[unknown]` the base tables must be in second-core private
+    undumped low memory, or the recovered A s06 tail is not on the active
+    payload path. "H.264 default scaling lists" was shape+q=0 inference, not
+    verified memory.
+- `[emulator]` Scaling-list generator 0x0108583C with synthetic H.264-default
+  bases: q=0 reproduces H.264 default 4x4/8x8 Intra/Inter lists; q=1 distorts;
+  q=5..51 grows/saturates 255. With actual dumped candidate contents (s02
+  alias/resident misread), q=0 output is garbage -> those dumps incompatible.
+- Camera SPS has seq_scaling_matrix_present_flag=1 but all 8 list-present
+  flags 0; PPS scaling flag 0 -> decoder infers defaults. Forced-output
+  patches (961 ALL255 / 962 ALL1 / 960 ALL16 / 933 CAP16) must change
+  SPS/PPS or cause decoder mismatch/artifacts or sharply change full-frame
+  average; all null with unchanged SPS/PPS/artifacts => builder inactive for
+  recording.
+- `[code]/[emulator]` Updater/selectors thresholds are caller-supplied in
+  missing A s06 prefix; updater is a pure signed-byte delta helper using low
+  helper 0xE5A42 (mid-code under codec alias) with no MMIO/bitstream write;
+  can only matter via unknown caller.
+- Provisional split patch specs temp `wave6_quant_low/patch_973..977`:
+  973 4x4_ALL255, 974 8x8_ALL255, 975 4x4_ALL1, 976 8x8_ALL1, 977 T2->T1;
+  emulator verified split changes 96/96 (4x4) and 128/128 (8x8) bytes.
+- Recommended camera order unchanged: 961 ALL255 -> 962 ALL1 -> 916
+  FORCE51_V2 -> 930 FORCE1_V2 -> 963 POS50 -> 964 NEG50; split variants only
+  if builder positive.
+- COREQ1 optional low chunks 24/25 would only return known s02/s03 alias
+  bytes, not second-core private ROM; predicted outputs saved temp.
+- Artifacts temp `wave6_quant_low/` (`REPORT-wave6-lowmem-quant.md`,
+  sim_tables_out.txt, provisional_patch_specs.txt, patch_973..977).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
