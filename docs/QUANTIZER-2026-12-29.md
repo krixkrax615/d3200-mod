@@ -174,6 +174,36 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   **AQSCALE_CAP64 (917)**, **AQSEL2_ZERO (919)**, **FORCE20_V2 (918)** only
   after positive direction confirmation.
 
+## Wave-2 remaining-crypto finding (crypto agent, 2026-12-29)
+
+- `[inference high]` Found a single-stream FR-code region in the D gap at
+  cumulative `0x1BAD4..0x1BB51` (126 B), mapping to A s06 VA
+  `0x01085244..0x010852C1` (because it references second-core resident
+  `0x000F5D74`, used by A code) with B s16 as sparse 16-bit BE word table.
+- Reconstructed A s06 prologue at `0x01085244`: `8E07 8FF0 1781 0F25`
+  (`STM0 R5,R6,R7; STM1 R8-R11; ST RP,@-R15; ENTER #0x94`); corresponding
+  B s16 plaintext at `0x0108A09C`: BE16 `[0x0044,0x0044,0x002D,0x0000]`,
+  giving `K[0x1BAD4:0x1BADC] = aa 88 86 c8 e8 13 57 d6` `[inference]`
+  (independently `C_A xor A == C_B xor B`). Body beyond prologue is
+  contaminated by sparse B-table XOR; not certified plaintext.
+- B s15 prefix has no direct calls/immediates into B s15 tail or B s16; all
+  221 calls go to low resident helpers or prefix-internal targets; no exact
+  8-byte codec plaintext substrings anywhere in 21,908-byte D gap (same-VA
+  A/B equality only 2-4%).
+- Still without certified plaintext: **46,240 B** total (A s06 remaining
+  23,100; A s07 208; A s08 1,024; B s15 tail 12,712; B s16 9,196; excluding
+  inferred-zero B s17).
+- Exact next runtime dump: while active A code runs, dump second-core memory
+  - primary `0x01080000..0x01085593` (21,908 B A s06 prefix) — recovers full
+    D-gap keystream and immediately decrypts B s15 tail + B s16;
+  - `0x01085994..0x01085E3B` (1,192 B A s06 suffix)
+  - `0x0108B000..0x0108B0CF` (208 B A s07)
+  - `0x0108BC00..0x0108BFFF` (1,024 B A s08)
+  - optional low tables `0x000F5D74`, `0x000E5D92..0x000E5E3B`.
+  Start with `0x01085244..0x010852C1` (126 B) to validate the inferred
+  prologue. Wave-3 dump-probe agent is building a live chunk-copy probe for
+  these ranges.
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
