@@ -465,3 +465,19 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   (NQ base + FS3 id928 + FS0C id937, no QPR5X id900/probes): image MD5
   `71f0ed227e6c4358b78cb6bb1b99a1d3`, recovery
   `ad7d91f08116c7b4439fbef644cc5cb1`; verify+preflight OK; staged on card.
+
+## FS3+FS0C (Wave11 id937) camera test — one clip finalized, open-chunk clip still no moov
+
+- `[camera]` `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3-FS0C` (`71f0ed22…`, FS3 id928 + Wave11
+  FS0C id937) on full 256GB FAT32 card, clips in `116D3200`:
+  - `DSC_1700.MOV`: 51,118,080 B = 30 slots, **no moov**, 142 frames, 59 tiny
+    (41.5%), ~69.0 Mbps (open chunk -> Wave11 FS0C did not close it).
+  - `DSC_1701.MOV`: 47,226,716 B = 27.72 slots, **ftyp+mdat+moov finalized**,
+    132 frames, 5.5055 s, 63 tiny (47.7%), container 68.6 Mbps / video 66.7 Mbps.
+- `[inference]` 132 frames = multiple of 6 (chunk boundary); finalized clip was
+  already at a closed chunk. Wave11 FS0C hook at 0x65792 did not close the open
+  chunk for the 142-frame clip; Wave12 latch-based FS3C (id942) closes via
+  hooks 0x64A00/0x65616/0x656B8/0x6577E + cave at 0x55E000.
+- `[code]` Built `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3C` (NQ base + id942; matches
+  Wave12 FS3C image MD5): `c22b5fc5e6712a04e1dfee41725a21db`, recovery
+  `fef855bd859b64b28794bf902b8e9296`, verify+preflight OK; staged on card.
