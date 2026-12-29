@@ -447,3 +447,21 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
 - Note: FS3 id928 validated (auto-stop clips finalize moov); FS3+FS0C intended
   to also close the open video chunk before moov for trailing-frame completeness.
   FS0C alone targets FS0 path; WPROBE3-FS0 only needed for RC diagnosis.
+
+## Production NOSKIPALL-FULL-FS3 camera test — still no moov (open chunk)
+
+- `[camera]` `SPSCP2-MB34-NOSKIPALL-FULL-FS3` (`2b9e6a3c…`, includes QPR5X id900
+  + FS3 id928) on full 256GB FAT32 card: `114D3200` clips 23/88 frames and
+  `115D3200/DSC_1700.MOV` (13,631,488 B, 32 frames, 8 tiny, ~81.7 Mbps) and
+  `DSC_1701.MOV` (39,190,528 B, 108 frames, 45 tiny, ~69.6 Mbps) all
+  **unfinalized (ftyp+mdat placeholder, no moov)**.
+- `[camera]` USB QPR5 ring before card removal: magic QPR5, total=113 normal=113
+  skip=0 D=113 (~4.7 s).
+- `[camera]/[inference]` FS3 alone only finalized when the clip happened to end
+  on a closed chunk (42/72 frames = multiples of 6 in WPROBE2-FS3 run); with an
+  open chunk at force-stop, finalize still fails (no moov). Wave-12 FS0C/FS3C
+  (open-chunk latch + `0x65E14` close before finalize) is needed.
+- `[code]` Built clean production `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3-FS0C`
+  (NQ base + FS3 id928 + FS0C id937, no QPR5X id900/probes): image MD5
+  `71f0ed227e6c4358b78cb6bb1b99a1d3`, recovery
+  `ad7d91f08116c7b4439fbef644cc5cb1`; verify+preflight OK; staged on card.
