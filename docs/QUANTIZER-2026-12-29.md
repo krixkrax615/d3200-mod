@@ -372,6 +372,48 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Artifacts temp `wave5_quant_live/` (`REPORT-wave5-quant-live.md`,
   workspace_map.json, cave/emu/patches/builds/scripts).
 
+## Wave-5 COREQP phase/timing fallback probe (id907, renamed from temp COREQ2)
+
+- `[code]` Audit: `0x0108xxxx` is second-core private program RAM (download
+  targets s06 0x01080000 / s07 0x0108B000 / s08 0x0108BC00). No readable
+  codec-CPU code references `0x0108xxxx`; only path is main-FR download bridge
+  `0x67020010 -> 0x67030000`, which is **write-only** (download loop 0x88D68
+  only stores; HWPROBE3 staging reads zero). Codec CPU shared-memory view uses
+  `+0x00400000` alias (0x010Dxxxx -> 0x014Dxxxx, 0x010Exxxx -> 0x014Exxxx,
+  0x010Fxxxx -> 0x014Fxxxx); 0x0148xxxx is codec own s02 code RAM, so no read
+  alias for 0x0108xxxx exists.
+- Real codec-side status read is only `0x010D3418 + (R5<<4)` in s11; caller
+  0x0148C708 sets R5=4 -> live address **0x010D3458** (QPR6 sampled only
+  indices 0-3). `0x010D4A10` in s11 is low-16 base used to write 0x014D4A10.
+  0x0101/0102/0103/0104/0107xxxx are command IDs written to mailbox
+  0x014D4A00/04, not read commands.
+- COREQ1's s11 hooks sample only active recording frames; if program RAM is
+  state-gated (reset/halt), COREQ1 could miss it. New **COREQP (id907)** closes
+  that gap: 652 B cave at 0x82A8161C..0x82A818A7, five hooks P0 s09 init
+  `0x82A854C8`, P1 s09 second-core reset/control fn `0x82A8523A`, P2 s03
+  codec-side entry `0x01493FD6`, P3 s09 driver state 6->7 `0x82A8746C`, P4 s09
+  stop `0x82A8520E`; each writes 0xB0 slot at work+0x1C80 (FR 0xC089D480, above
+  recording-start clear) with magic CQ2S, phase, hits, count=40, then 40 BE
+  dwords from real-code-touched candidate locations (8 x 0x0108xxxx program
+  words, 0x0104xxxx table, 0x010Dxxxx job/status/control, 0x010Exxxx views).
+  Emulator 183 checks, 0 fails.
+- Build `SPSCP2-MB34-COREQP` MD5 `7071843457a2d2f994d85cc380b3a0a9` (same bytes
+  as temp agent COREQ2 image), recovery `b1b715b2cc71d39e5eb4425c8f39f7ee`;
+  verify/preflight OK. (Repo COREQ2 id906 is the separate 0x01040000 workspace
+  probe; do not confuse names.)
+- Camera procedure: flash COREQP, record 1 short 1080p24 clip, stop, connect USB,
+  run temp `coreq2_read.py read --out work_coreq2.bin` (or FE34 read FR
+  0xC089B800 len 0x2000 + parse). P1-program mixed / 0x01085244=0x8E078FF0 and
+  0x01085594=0xFE0AC24D means program RAM readable at that phase; all-zero/FF
+  with valid control 0x01040000=0x33/0x39/0x1429 means unreadable.
+- Analyzer temp `coreq_analyze.py` consumes COREQ1/COREQP dumps, decrypts
+  A s06/B s15 tail/B s16, DFR-disassembles, annotates known A s06 functions,
+  scans table/register refs/clamp/MUL/DIV, and diagnoses phase readability.
+  Synthetic self-tests passed both branches.
+- If all phase reads zero/FF: A s06 prefix 21,908 B remains missing keystream;
+  fallback offline sparse-structure/crib extension or hardware/bus trace; exact
+  next steps in temp REPORT-wave5-coreq2.md.
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
