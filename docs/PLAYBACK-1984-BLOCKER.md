@@ -323,3 +323,25 @@ Sources: two read-only playback agents (2026-12-29); existing docs
 - Staged on full 256GB card root: `8094df2c...` (recovery on PC only; no
   R830/L830 on card). Intended for playback test of existing finalized 1984
   clips and later Session E repaired clips.
+
+## Wave-15 DEC3: PDEC FR playback diagnostic probe (id9204)
+
+- `[code]/[emulator]` PDEC id9204: 28 hooks, cave 7430 B at mem 0x55F000
+  (file 0x51F000, MD5 58a0aa4273824ef5aa83ce0af386fc7e); telemetry FR
+  0x9D1A0800 len 0x700 (header, 8-attempt ring, 32-event ring, 32 counters;
+  reset per attempt, history preserved). Emulator 182/182 checks OK
+  (stock-equivalent replay, success, whitelist reject, MOV probe fail,
+  codec-init fail, GOP exit4 stock/9200, exit3, multi-attempt reset).
+- `[code]/[emulator]` Repo build
+  `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-GOP5M-PDEC` (ids NQ+929+928+
+  107+9200+9204): image MD5 `630d04184c491eb4a9ab96abeae5f968`, recovery
+  `5aeb7668fd21f4946fc5383319c978ed`, verify+preflight OK; probe-only PDEC
+  temp image `21cbc7c8e322ff85f52788348f65dfd1`.
+- Camera result motivating probe: repaired clips DSC_9001..9007 on combined
+  build `8094df2c...` all showed thumbnail then returned after a few seconds
+  (all 7 clips validated file-clean by Wave15-CLIPS; D0 coded1920-in-1984
+  caveat noted).
+- Dump/parse after playback attempt via USB (camera still on, before card
+  removal): `UsbRead.exe dump <outdir> 9D1A0800 700`; parser temp
+  wave15_dec3/pdec_parse.py; USB fallback pdec_usb_read.py. Stock exit word
+  0x9D29096C visible but logger 0x197C28 is empty stub.
