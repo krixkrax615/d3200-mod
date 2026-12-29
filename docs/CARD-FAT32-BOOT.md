@@ -86,6 +86,33 @@ long time**. Two independent read-only agents traced the cause:
    improvement, but loader scan remains.
 3. **Do not patch resident loader via L830** or rely on update-file filler.
 
+## MAINFSINFO id940 build (Wave 4, 2026-12-29)
+
+- `[code]/[emulator]` Patch **940 MAINFSINFO** integrated in repo patch DB:
+  site file_idx 1 file_offset `0x228460` (mem `0x268460`) `9F8C0025EF44 ->
+  9F8C00AA6400` (`LDI #0x25EF44 -> #0xAA6400`); cave at file `0xA66400`
+  (mem `0xAA6400..0xAA64CD`, 206 B, stock FF tail; MD5
+  `37138d508a1416944ec287bbd2c4973a`).
+- Cave emulator proof: normal FAT32 mount return `0x268886` reads primary
+  FSInfo free/hint fast; format path `0x2687B6`, bad signature, free=0/
+  0xFFFFFFFF/>maxcluster, null pointer, state !=3 all fall back to stock
+  `0x25EF44` scan with args intact. Built-image probe loads actual recovery
+  block1 and proves both paths.
+- Risk: FSInfo free count/hint are advisory; stale values after unsafe removal
+  could misreport free space/start hint (FAT allocation still checks FAT);
+  sentinel/invalid values fall back. Loader scan remains untouched; main scan
+  (~29.8 MiB/~1906 reads) removed; wall-clock saving unmeasured.
+- Built/verified in repo (standard base; verify+preflight OK):
+  - `SPSCP2-MB34-MAINFSINFO` MD5 `a9f2490bae898da35aff532f41d2c8e4`,
+    recovery `e559c0abe4f67b3c22d88ef72c2a6184`
+  - `SPSCP2-MB34-NOSKIPALL-MAINFSINFO` MD5 `96e7bfe7cf1b4ea985f2d14f1db29d5a`,
+    recovery `14c8f8b5c51e5c16ae2d84a1d69fe2ff`
+- Repartition geometry helper (temp `wave4-fsfast/repartition_plan.py`):
+  full FAT1 60,989 sec/29.78 MiB; 32 GiB=8,191 sec/4 MiB (loader ~2,049 reads,
+  main 256; 7.45x reduction); 64 GiB=16,381 sec (3.72x); 128 GiB=32,761 sec
+  (1.86x). Combine 32 GiB first partition + id940 to remove main scan and cut
+  loader scan ~7.45x. Keep 32 KiB clusters (`--sectors-per-cluster 64`).
+
 ## Card state (2026-12-29)
 
 - New card: 255.8 GB FAT32, label `NIKON`, 32 KiB clusters, works in camera;
