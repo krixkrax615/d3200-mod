@@ -571,3 +571,20 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Kit in temp wave15_dec2: a6dump_usb.py prime/dump, a6dump_extract.py,
   coreqx_decrypt.py; success anchors A s06 prologue 0x5244=8e078ff017810f25,
   tail start 0x5594=fe0ac24d0050aa04, 124 B and 251 mask positions match.
+
+## Wave-14 QP: COREQX/COREQPX promotion + quantizer sweep kit
+
+- `[code]/[emulator]` Temp repo-ready ids 980 COREQX / 981 COREQPX validated on
+  standard NOSKIPALL-NOQPR base (which rebuilds camera-tested
+  179a72d8...): COREQX image 4d3867e26973dcf36058413f9e4c49a5 recovery
+  5ace776b5f30f176667666e1fc661e54; COREQPX image
+  172aa06ccb8bfa420e1b5be44551b70d recovery 9ea12e81f16a614e4e0cb5548ec9c427.
+  All verify/preflight-equivalent checks pass, 0 unexpected diffs.
+- `[code]` Session C staging tree temp wave14_qp/card_root: six images
+  C1 AQSCALE_ALL255, C2 AQDELTA_ALL1, C3 FORCE51_V2, C4 FORCE1_V2,
+  C5 AQDELTA_POS50, C6 AQDELTA_NEG50 with manifest/scripts/analyze_sweep.py
+  (mock-tested, never touches R830/L830).
+- `[code]` Core-dump kit wave14_qp/core_kit self-contained (COREQX/COREQPX
+  images, path-adjusted readers, decrypt/parser, mock selftest 49 checks pass).
+  Offline crypto check: 375 B of 21,908 B K gap conservatively proven, 21,533 B
+  unknown; A6DUMP id982 (Wave15-DEC2) is the conflict-free runtime dump probe.
