@@ -1,6 +1,6 @@
 # D3200 firmware 1.04 — canonical archive / coverage map (read-only snapshot)
 
-Date: 2026-12-29. Scope: repo `C:\Users\Krix\Projects\d3200-mod` plus decoded temp image.
+Date: 2026-12-29. Scope: repo `C:\Users\<user>\Projects\d3200-mod` plus decoded temp image.
 No hardware, card, USB, emulator run, or repo edit was made for this map. Tags: `[code]` bytes/disassembly,
 `[doc]` existing doc claim, `[camera]` documented camera result, `[emulator]` documented emulator result,
 `[inference]`, `[unknown]`.

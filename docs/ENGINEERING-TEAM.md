@@ -13,7 +13,7 @@ Make patched Nikon D3200 firmware 1.04 reliably record and play usable high-qual
 - Never promote inference/emulator results to camera-proven facts.
 - No agent touches the SD card, `\\.\PhysicalDrive*`, camera, or USB unless the lead explicitly assigns a hardware run.
 - Read-only repository unless the lead approves edits; temp scripts/notes go under
-  `C:\Users\Krix\AppData\Local\Temp\opencode\`.
+  `C:\Users\<user>\AppData\Local\Temp\opencode\`.
 - Every firmware build goes through the lead using `tools/patch-firmware.js`,
   `tools/verify-image.py`, and `tools/preflash.py`; one variable per build.
 - Never touch protected boot/hook regions: `(0x40000,0x40E00)`, `(0xD4A38,0xD5C00)`,

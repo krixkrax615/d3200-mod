@@ -1,7 +1,7 @@
 # Wave 5 camera staging kit (read-only repo audit; staging scripts + checklists)
 
-Root: `C:\Users\Krix\AppData\Local\Temp\opencode\wave5_staging\`
-Repo: `C:\Users\Krix\Projects\d3200-mod\` (never modified by this kit)
+Root: `C:\Users\<user>\AppData\Local\Temp\opencode\wave5_staging\`
+Repo: `C:\Users\<user>\Projects\d3200-mod\` (never modified by this kit)
 
 | file | purpose |
 |---|---|
@@ -29,7 +29,7 @@ All 54 manifest firmware rows were re-hashed from disk, every canonical session 
 ## Quick start (PowerShell; from the kit dir)
 
 ```powershell
-$S = 'C:\Users\Krix\AppData\Local\Temp\opencode\wave5_staging'
+$S = 'C:\Users\<user>\AppData\Local\Temp\opencode\wave5_staging'
 Set-Location $S
 # 1) controls, NO flash (current firmware, must not be a PLAY1984-family build)
 .\stage-session.ps1 -Mount D:\ -Stage playback-controls
@@ -133,7 +133,7 @@ Flash from camera menu (full battery); confirm version/boot; record same scene ~
 ```powershell
 & "$S\tools\read_wprobe.ps1" -Stop 2
 # equivalent raw command:
-& 'C:\Users\Krix\Projects\d3200-mod\tools\usb-read\UsbRead.exe' dump "$S\captures" C089D3A0 E0
+& 'C:\Users\<user>\Projects\d3200-mod\tools\usb-read\UsbRead.exe' dump "$S\captures" C089D3A0 E0
 python "$S\tools\wprobe_parse_v3.py" "$S\captures\<newest>-C089D3A0-E0.bin" --stop 2
 ```
 Raw dump must be 0xE0 bytes; magic `WPR1` (`0x57505231`); if bad magic -> probe did not run/wrong range. Fields: `free_checks,last_free,min_free,slow_pool_count_le2,media_fail_count,ev48_count,outer/inner_evt_800,evt_1000,finalize_calls,final_state,normal_finalize_count,fatal_finalize_count,free_le4_count,free_le3_count,free_le1_count,free_le0_count,outcome,triggers_seen`.
