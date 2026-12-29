@@ -305,3 +305,21 @@ Outcome mapping:
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.
+
+## Playback fix layered onto known-good WPROBE2-FS3 (2026-12-29)
+
+- `[code]` Built combined known-good writer base + playback fixes (no FS3C/id942
+  or other untested caves):
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-GOP5M` = standard base +
+    NOSKIPALL ids 170/186/188/901/902/903 + WPROBE2 id929 + FS3 id928 +
+    playback id107 + GOP5M id9200. Image MD5
+    `8094df2c87ff8057d7d5024dabf1712b`, recovery
+    `3b1b808818d8d8ccc80af2c1cef5c813`.
+  - `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3-PLAY1984-GOP5M` = same without id929:
+    image `bf3252c9dede14a0dce04809af994e3f`, recovery
+    `d171c2ca7b1c9769f2536298fcf51234`.
+- `[emulator]/[code]` verify-image ALL CHECKS PASSED (CRCs, 0 unexpected bytes,
+  inverse round-trip to stock) and preflash OK for both; no patch overlap.
+- Staged on full 256GB card root: `8094df2c...` (recovery on PC only; no
+  R830/L830 on card). Intended for playback test of existing finalized 1984
+  clips and later Session E repaired clips.
