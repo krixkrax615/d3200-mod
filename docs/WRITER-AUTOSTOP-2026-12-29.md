@@ -294,3 +294,23 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   still 1920); `DSC_1699`/`DSC_1701` 1984 clips silent-return at whitelist.
   Confirms geometry mismatch expectation; real playback tests need
   PLAY1984-GOP5M coherent build.
+
+## FS0 camera test (WPROBE1B-FS0) — normal finalize entered, still no moov
+
+- `[camera]` New full FAT32 card, `SPSCP2-MB34-WPROBE1B-FS0` (FS0 id927 +
+  WPROBE1B id920, image `fad67e1ccf33bb86843377bc5a5cce2f`) recorded
+  `112D3200/DSC_1697.MOV` (20,447,232 B = 12 x `0x1A0000`, 54 frames, 21 tiny,
+  ~72.6 Mbps) and `DSC_1698.MOV` (11,927,552 B = 7 slots, 27 frames, 7 tiny,
+  ~84.7 Mbps) — **both still unfinalized (no moov, mdat placeholder 8)**.
+- `[camera]` WPROBE1B-FS0 dump `evidence/usb/wprobe1b_fs0_work.bin` MD5
+  `22a687b079c07e6d9cc647fb35b8d968`: free_checks=37, min_free=7,
+  slow_pool_count_le2=0, media_fail=0, ev48=0, evt800=0, evt1000=1,
+  finalize_calls=1, **final_state=0, normal_finalize_count=1,
+  fatal_finalize_count=0**, used=14,301,666, vacant=0xFFF7FFFF.
+- `[camera]/[inference]` FS0 fixed the state transition (state4 -> state0,
+  normal finalize branch entered instead of fatal close), but **no moov
+  appeared on disk**. Likely the force-stop path still skipped closing the open
+  video chunk (`0x65E14`), leaving chunk/table state incomplete so normal
+  finalize writes fail; or a post-entry finalize FS write fails. W9 warned of
+  this open-chunk caveat. Wave-11 agent launched to trace normal finalize
+  failure and design FS0C chunk-close cave/probe.
