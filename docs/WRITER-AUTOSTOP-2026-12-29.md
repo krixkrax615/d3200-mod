@@ -295,6 +295,57 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   Confirms geometry mismatch expectation; real playback tests need
   PLAY1984-GOP5M coherent build.
 
+## WPROBE2 force-stop source probe (id929, Wave 9)
+
+- `[code]` Correction: WPROBE1B did not prove writer state was 0 at 0x65586;
+  it only recorded final_state=4/fatal + evt1000=1. Any producer that sets
+  WS=[0x9D28A554]=4 first and then sets event-0x37 bit 0x1000 gives the same
+  signature.
+- `[code]` Event bit 0x1000 producers:
+  - `0x63920` "encode: set force stop" via `0x23F8B8` ev48 bit 0x100000 ->
+    `0x23FD08` subcode 0xC -> `0x24057A` -> `0x5EEB2` -> `0x5F20A` (gated on
+    MS=[0x9D28A458]!=0 && !=4) -> `0x62CCC` -> `0x63920`; WS can be 0;
+  - `0x64FBA` encode_cc ribery request failure (`0x65374`->`0x6A418`
+    infotable/fifo_vraw_encreq/empty_field failure; logs 0xCF6A8); WS 0;
+  - `0x6A9C6`/`0x6AAEE` Ribery interrupt error (codec status bit 0x100; logs
+    0xD195C/0xD18E0); WS 0;
+  - `0x63F6A`/`0x63F86` fs mbox write error callback (logs 0xCFAD8; writes WS=4
+    first then event 0x1000);
+  - writer-local branches `0x655F8`/`0x6561E`/`0x656A2`/`0x656CC` write WS=4
+    first then event 0x1000.
+- `[code]` WPROBE1B ev48_count only covered slow-media/audio `0x61FB0`; the
+  `0x63920` path uses event-0x48 bit 0x100000 from `0x1D6C94` (movie-control/
+  display task exit/timeout), invisible to WPROBE1B. Normal stop does not use
+  bit 0x1000 (stream-end -> 0x6572E -> 0x6577E -> normal finalize). Pool/writer/
+  watchdog ruled out (min_free=7, slow=0, media_fail=0, evt800=0).
+- `[code]/[emulator]` **WPROBE2 id929** built: cave 2414 B at 0x55D000
+  (file 0x51D000, MD5 cdfa045b8ac2f135fd136718bd71032e); hooks 0x89EC4 reset,
+  0x63920, 0x5F216, 0x64FBA, 0x6A9C6, 0x6AAEE, 0x65586, 0x6558E, 0x6559A,
+  0x655F8, 0x6561E, 0x656A2, 0x656CC, 0x6A8BE, 0x63F7E; telemetry at
+  FR 0xC089D490 (work+0x1C90) len 0x370: WPR2 header, 15 per-site counters,
+  16x8-dword ring (seq,site,WS,aux1,aux2,LR,SP,extra); parser
+  temp writer-audit/w9/wprobe2_parse.py. Emulator 54/54 checks pass.
+- Repo builds (standard base, verify+preflight OK, match agent MD5s):
+  - `SPSCP2-MB34-WPROBE2` MD5 `402b9c8e9ca4aeacd4deeaaa22753074`
+    (recovery `21a8e82739889f8c1cfc38e0f3ba70b7`)
+  - `SPSCP2-MB34-WPROBE2-FS3` MD5 `099f992eb2fff3aee8635dce672c715f`
+    (recovery `704b38a10fe309eab55c2a03273c6597`)
+  - `SPSCP2-MB34-WPROBE2-FS0` MD5 `ab92b4ace9950e1202147e4a2864a03b`
+    (recovery `b72231ac5a24bd10dec24a053763cd79`)
+- Salvage note: FS0/FS3 only alter WS==0 force-stop branch; state0/3 takes
+  normal finalize via 0x6577E->0x66290 (fatal only when state==4 at 0x662A4);
+  FS3 semantically closer to existing recoverable state3 path (recommended
+  first); risks: tables/FS inconsistent -> finalize error closes -1; trailing
+  chunk may be truncated because 0x65E14 skipped in force-stop path.
+- Camera sequence: flash WPROBE2 (929), record 2 clips, after each auto-stop
+  (before playback) read FR C089D490 len 370 via USB and parse (magic WPR2;
+  resets each recording); branch by diagnosis: site2>0 = 0x63920 movie-control
+  stop fallback; site5>0 = encode_cc ribery request failure; site6/7>0 = Ribery
+  interrupt error; sites11-14/16>0 = writer-local or fs mbox error callback.
+  Then flash WPROBE2-FS3, record 2 clips, read/parse, check moov/playback; if
+  success FS3 validated; else try WPROBE2-FS0. Report temp
+  writer-audit/w9/W9-PROBE2-REPORT.md.
+
 ## FS0 camera test (WPROBE1B-FS0) — normal finalize entered, still no moov
 
 - `[camera]` New full FAT32 card, `SPSCP2-MB34-WPROBE1B-FS0` (FS0 id927 +
