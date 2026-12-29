@@ -125,6 +125,53 @@ Outcome mapping:
   C4 -> C6/C7/C8 -> C12 -> C5/C14; optional BOTH cross-checks. Do not treat
   stock 1920 clips failing on PLAY1984 as regression.
 
+## Wave-2 GOP5M buffer expansion + SPS level patches (2026-12-29)
+
+- `[code]/[emulator]` Arena proof (camera snapshot + emulator agree 58/58 words
+  of `S=0x9D290288`): region 1 at `0x80000000` (64 MiB) has 4 GOP buffers
+  `S+0x14..0x20` 3 MiB each, `[0x9D31EED4]=0x1C3C800`, last alloc ends
+  `0x81E3C800`, ~33.8 MiB actually free. A 5 MiB x4 patch moves end to
+  `0x8263C800`, still passes 0x4000000.
+- `0x6E862` is inside 14 MiB `S+0x100` block (not separate arena), filled to
+  `+0xDB9000/0xE00000` (only 0x47000 free); bumping it requires growing block
+  14->16 MiB (0x6E5F2, 0x6E94C). `0x67AB8/AC6` have no static caller. Fourth
+  check 0x70B20 uses dynamic capacity from 0x70AC8 automatically.
+- 5 MiB is max useful: worst GOP 4,989,471 B; 4 MiB too small. Codec base
+  `0xC00000` fixed -> last codec address 0x1FFFFFF (6 MiB would reach
+  0x23FFFFF). Critical extra site: playback codec stream-window register
+  `0x5001415C` immediate at `0x888C0` `0x600000 -> 0xA00000` (2x new span;
+  id94 missed this and lost buffers 2/3). Recording window 0x888E2 unchanged.
+- Patches added: **9200 GOP5M** (15 sites 0x300000->0x500000:
+  0x67AB8,0x67AC6,0x6E4C2,0x6E4D2,0x6E4E0,0x6E4EE,0x709E6,0x70AC8,0x70C26,
+  0x70C82,0x70DF6,0x70F56,0x710A0,0x71172 + 0x888C0 0x600000->0xA00000;
+  leaves 0x6E862/0x730EC/0x7314C/0x73214 at 3 MiB self-consistent);
+  **9201 GOP5M-FULL** (21 sites adds 0x6E862/730EC/7314C/73214 + block grow);
+  **9202 SPS42** (`0x4F3BE` ct 65F8->A758, level 4.2);
+  **9203 SPS50** (`0x4F3BE` ct 65F8->A6D8, level 5.0, conformant for
+  124.9 Mbps).
+- Emulator: GOP5M layout buffers 8053C800/80A3C800/80F3C800/8143C800,
+  stride 0x500000, region-1 metric 0x243C800, 57 ranges no overlap, logger
+  calls 0; checks PASS 3,037,839/4,050,947/4,344,805/4,989,471/0x500000,
+  REJECT 0x500001 + cap+1. FULL region-2 metric 0x3DA0800 <= 0x4000000;
+  sub-use 0xE19000 <= 0x1000000. Risks: window-register width/2x inferred
+  (id95 anomaly could be 23-bit truncation); FULL writes beyond stock region-2
+  highest; decoder throughput/level unknown.
+- Built/verified (repo verify + preflight OK, standard base):
+  - `SPSCP2-MB34-PLAY1984-GOP5M` (base+107+9200) MD5
+    `c008f056ca618745f21bcb10faec2e17`, recovery `2ab8400dbc02819226ffa0acc4476897`
+  - `SPSCP2-MB34-PLAY1984-GOP5M-FULL` (base+107+9201) MD5
+    `1dbc53c94c7d431390d90b0541b3404b`, recovery `b09c214588f9afc45e6d47128a802ec0`
+  - `SPSCP2-MB34-PLAY1984-BOTH-GOP5M` (base+107+9107+9200) MD5
+    `55b8d42874878b8bafa3ca5062819a12`, recovery `0a4440fec7a55aa908edb500511ae727`
+  - `SPSCP2-MB34-PLAY1984-GOP5M-SPS50` (base+107+9200+9203) MD5
+    `d05c561ca10c45221ec993d343cfe58c`, recovery `b6a37f8394448d7945166c73301c16c9`
+- Camera test order: State A (no id107): C0 must play -> C2/C11/C16 (level) ->
+  C13 vs C3/C17 (GOP). State B PLAY1984: C4->C6->C7->C8, C12 (clean 1984
+  decoder proof), C5/C14 expect exit4. GOP5M: C4->C12->C14(4.05MB)->
+  C5(3.55MB)->C9(lvl42 full)->C10(lvl50 full). BOTH-GOP5M for tkhd-1920 set.
+  GOP5M-FULL only if S+0x110/state-8 path needed. SPS50 test fresh 1080p24 +
+  720p record/playback; skip if C7/C8 fail.
+
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.

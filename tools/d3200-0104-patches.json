@@ -109654,69 +109654,199 @@
       "notes": "Opposite diagnostic; if active, sizes/bitrate should increase sharply and may overflow recorder buffer. Not recommended unless X4/ALLMAX are conclusively negative and only writability/table-read test remains."
     },
     {
-      "id": 922,
+      "id": 915,
       "level": "Experimental",
-      "name": "FINAL4: try normal finalize after fatal state4: 0x662A6 BNE 0x662D4 (E3 16) -> BRA 0x662D4 (E0 16, non-delayed)",
+      "name": "AQCLAMP_FORCE40_V2: A s06 clamp always returns 40 via entry overwrite (va 0x01085822/24)",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 156326,
+          "file_offset": 427770,
           "orig": [
-            227,
-            22
+            209,
+            0
           ],
           "patch": [
-            224,
-            22
+            152,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
           ]
         }
-      ]
+      ],
+      "blocked": null,
+      "notes": "Recovered A s06 tail 0x01085822 computes R6=R4+R5 then clamps R6 to [1,51]. Patch replaces MOV R4,R6 at entry with LDI:8 #0x28 (40),R6 and NOPs ADD R5,R6. R6 is then 40; original CMP #0x33 path sees 40<=51, falls to CMP #1/BGE and returns 40 for ALL callers/inputs (unlike 911, which only forces 40 on the R6<=51 path; >51 still returns 51). Stronger test whether this A s06 clamp feeds payload QP. Patch bytes are ciphertext (orig=stock ciphertext, patch=C_old xor P_old xor P_new); decoded block1 section offset 0x686FA/0x686FC."
     },
     {
-      "id": 923,
+      "id": 916,
       "level": "Experimental",
-      "name": "STOP3: earlier slow-media stop: 0x660E0 CMP #2,R4 (A8 24) -> CMP #3,R4 (A8 34), trigger with 3 free slots left",
+      "name": "AQCLAMP_FORCE51_V2: A s06 clamp always returns 51 via entry overwrite (va 0x01085822/24)",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 155872,
+          "file_offset": 427770,
           "orig": [
-            168,
-            36
+            209,
+            0
           ],
           "patch": [
-            168,
-            52
+            153,
+            112
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
           ]
         }
-      ]
+      ],
+      "blocked": null,
+      "notes": "Same entry overwrite trick as 915 but loads R6=0x33 (51) so 0x01085822 always returns 51 regardless of R4/R5. If the recovered clamp is in the active payload QP path, 51 is the coarsest legal value and full-frame sizes must fall sharply; no change rules out this clamp as active payload quantizer control. Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
     },
     {
-      "id": 921,
+      "id": 917,
       "level": "Experimental",
-      "name": "STOP4: earlier slow-media stop: 0x660E0 CMP #2,R4 (A8 24) -> CMP #4,R4 (A8 44), trigger state3/event0x48 with 4 free slots left",
+      "name": "AQSCALE_CAP64: cap A s06 scaling-list/matrix builder outputs at 64 instead of 255 (va 0x010858C6/CC/5960/66)",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 155872,
+          "file_offset": 427934,
           "orig": [
-            168,
-            36
+            171,
+            225
           ],
           "patch": [
-            168,
-            68
+            160,
+            17
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427940,
+          "orig": [
+            249,
+            152
+          ],
+          "patch": [
+            242,
+            104
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428088,
+          "orig": [
+            103,
+            224
+          ],
+          "patch": [
+            108,
+            16
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428094,
+          "orig": [
+            133,
+            224
+          ],
+          "patch": [
+            142,
+            16
           ]
         }
-      ]
+      ],
+      "blocked": null,
+      "notes": "A s06 tail function 0x0108583C fills a 6x16 byte table at R5 and a 2x64 byte table at R6 from scalar R4 (likely H.264 scaling-list/quant-matrix builder; 6x16+2x64 exact dimensions). Each loop upper-clamps generated inner values to 0xFF (compare constant at 0x58C6/0x5960 and cap load at 0x58CC/0x5966). Patch changes both constants in both loops to 0x40 (64), upper-capping generated entries at 64 instead of 255 (the separate initial-entry cap of 16 is unchanged). Independent of clamp: if 0x0108583C is on active payload quantizer path, matrix values/bitrate should change; else no effect. Ciphertext patch; decoded block1 offsets 0x6879E/0x687A4/0x68838/0x6883E."
+    },
+    {
+      "id": 918,
+      "level": "Experimental",
+      "name": "AQCLAMP_FORCE20_V2: A s06 clamp always returns 20 via entry overwrite (va 0x01085822/24)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427770,
+          "orig": [
+            209,
+            0
+          ],
+          "patch": [
+            155,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same as 915 but forces R6=0x14 (20), a fine-quantizer value. Use only after FORCE40/FORCE51 if direction needs confirmation; if the clamp is active payload QP, forcing 20 should increase full-frame size relative to FORCE40/51 (risk of larger frames/recording stress). Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
+    },
+    {
+      "id": 919,
+      "level": "Experimental",
+      "name": "AQSEL2_ZERO: force A s06 second selector 0x01085618 to return 0 (va 0x01085618)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427248,
+          "orig": [
+            140,
+            210,
+            80,
+            40,
+            167,
+            62
+          ],
+          "patch": [
+            141,
+            155,
+            207,
+            88,
+            146,
+            154
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "A s06 tail 0x01085618 is a fully recovered 11-way unsigned threshold selector returning a table byte from R6. Entry bytes are known (C1 4D...). Patch replaces its first 6 bytes with LDI:8 #0,R4; RET:D; NOP, so every call returns 0 (signed/unsigned byte 0). This tests whether selector 2 output drives rate/quantizer adaptation in the caller 0x010856A8 or elsewhere. If dead/unrelated, no bitrate change; if active, rate-control/bitrate should shift or become unstable. Ciphertext patch; decoded block1 offset 0x684F0."
     },
     {
       "id": 920,
       "level": "Experimental",
-      "name": "WPROBE1: FR-side writer runtime telemetry (free slots min/slow-media, media-size return, event 0x37 0x800/0x1000, event 0x48 trigger, finalize state/fields) at work+0x1BA0 (FR 0xC089D3A0 len 0x94); hooks 0x660D6/0x65714/0x66290/0x64ECC/0x65548/0x61FB0 -> cave flash 0x55C000 (runtime 0x55C000, 0x222 B), restore originals",
+      "name": "WPROBE1B: FR-side writer runtime telemetry (free-slot min/last + le4/le3/le2/le1/le0 threshold counts, media-size return, event 0x37 0x800/0x1000, event 0x48 trigger, finalize state/fields) at work+0x1BA0 (FR 0xC089D3A0 len 0xE0); hooks 0x660D6/0x65714/0x66290/0x64ECC/0x65548/0x61FB0 -> cave flash 0x55C000 (runtime 0x55C000, 0x2EA B), restore originals",
       "blocks": [],
       "changes": [
         {
@@ -109763,7 +109893,7 @@
             0,
             85,
             192,
-            106,
+            170,
             151,
             12
           ],
@@ -109788,7 +109918,7 @@
             0,
             85,
             193,
-            30,
+            94,
             151,
             12
           ],
@@ -109812,8 +109942,8 @@
             140,
             0,
             85,
-            193,
-            252,
+            194,
+            60,
             151,
             12
           ],
@@ -109838,7 +109968,7 @@
             0,
             85,
             194,
-            68,
+            132,
             151,
             12
           ],
@@ -109863,7 +109993,7 @@
             0,
             85,
             194,
-            140,
+            204,
             151,
             12
           ],
@@ -109873,6 +110003,70 @@
           "file_idx": 1,
           "file_offset": 5357568,
           "orig": [
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255,
             255,
             255,
             255,
@@ -110632,9 +110826,41 @@
             20,
             20,
             168,
+            68,
+            237,
+            42,
+            159,
+            129,
+            192,
+            137,
+            212,
+            104,
+            4,
+            16,
+            164,
+            16,
+            20,
+            16,
+            168,
+            52,
+            237,
+            34,
+            159,
+            129,
+            192,
+            137,
+            212,
+            108,
+            4,
+            16,
+            164,
+            16,
+            20,
+            16,
+            168,
             36,
             237,
-            10,
+            26,
             159,
             129,
             192,
@@ -110655,6 +110881,38 @@
             44,
             20,
             20,
+            168,
+            20,
+            237,
+            14,
+            159,
+            129,
+            192,
+            137,
+            212,
+            112,
+            4,
+            16,
+            164,
+            16,
+            20,
+            16,
+            168,
+            4,
+            237,
+            6,
+            159,
+            129,
+            192,
+            137,
+            212,
+            116,
+            4,
+            16,
+            164,
+            16,
+            20,
+            16,
             159,
             140,
             0,
@@ -111242,197 +111500,711 @@
           ],
           "name": "cave"
         }
-      ]
+      ],
+      "notes": "revB (audit fix): extends telemetry to 0xE0 bytes (work+0x1BA0..0x1C7F, still inside the 0x1B80..0x1C7F clear range) and adds free<=4/<=3/<=1/0 counters so STOP4/STOP3 triggers are observable; wave-1 920 had len 0x94/0xC8 naming errors and slow_pool_count counted only free<=2 (blind to STOP4/STOP3). Hooks replace 8 bytes at 0x660D6/0x65714/0x66290/0x64ECC/0x65548/0x61FB0, replay stock semantics, cave at mem 0x55C000 (file block1 0x51C000) inside FF gap 0x557280..0x55C727, no overlap with patches 900/904 (0x6A800) or HWPROBE4 (0x558400..0x55B12A). Do NOT combine 920 with id900/904 (both use work+0x1BA0 telemetry/ring). Base selection must omit id900 (no QPR5X)."
     },
     {
-      "id": 915,
+      "id": 921,
       "level": "Experimental",
-      "name": "AQCLAMP_FORCE40_V2: A s06 clamp always returns 40 via entry overwrite (va 0x01085822/24)",
+      "name": "STOP4: earlier slow-media stop: 0x660E0 CMP #2,R4 (A8 24) -> CMP #4,R4 (A8 44), trigger state3/event0x48 with 4 free slots left",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 427770,
+          "file_offset": 155872,
           "orig": [
-            209,
-            0
+            168,
+            36
           ],
           "patch": [
-            152,
-            192
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 427772,
-          "orig": [
-            51,
-            85
-          ],
-          "patch": [
-            10,
-            163
+            168,
+            68
           ]
         }
       ],
-      "blocked": null,
-      "notes": "Recovered A s06 tail 0x01085822 computes R6=R4+R5 then clamps R6 to [1,51]. Patch replaces MOV R4,R6 at entry with LDI:8 #0x28 (40),R6 and NOPs ADD R5,R6. R6 is then 40; original CMP #0x33 path sees 40<=51, falls to CMP #1/BGE and returns 40 for ALL callers/inputs (unlike 911, which only forces 40 on the R6<=51 path; >51 still returns 51). Stronger test whether this A s06 clamp feeds payload QP. Patch bytes are ciphertext (orig=stock ciphertext, patch=C_old xor P_old xor P_new); decoded block1 section offset 0x686FA/0x686FC."
+      "notes": "STOP4: one immediate byte at mem 0x660E0 (block1 file 0x260E0) CMP #2,R4 -> CMP #4,R4; original bytes A8 24 -> A8 44. Slow-media branch taken when free<=4 (4 slots = 0x680000 B headroom) instead of <=2. Sits right after WPROBE1 free-hook return target 0x660E0; compatible with 920. Emulator (real FR image 0x660D2): free<=4 returns -1/calls event0x48, free>=5 returns 0."
     },
     {
-      "id": 916,
+      "id": 922,
       "level": "Experimental",
-      "name": "AQCLAMP_FORCE51_V2: A s06 clamp always returns 51 via entry overwrite (va 0x01085822/24)",
+      "name": "FINAL4: try normal finalize after fatal state4: 0x662A6 BNE 0x662D4 (E3 16) -> BRA 0x662D4 (E0 16, non-delayed)",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 427770,
+          "file_offset": 156326,
           "orig": [
-            209,
-            0
+            227,
+            22
           ],
           "patch": [
-            153,
-            112
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 427772,
-          "orig": [
-            51,
-            85
-          ],
-          "patch": [
-            10,
-            163
+            224,
+            22
           ]
         }
       ],
-      "blocked": null,
-      "notes": "Same entry overwrite trick as 915 but loads R6=0x33 (51) so 0x01085822 always returns 51 regardless of R4/R5. If the recovered clamp is in the active payload QP path, 51 is the coarsest legal value and full-frame sizes must fall sharply; no change rules out this clamp as active payload quantizer control. Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
+      "notes": "FINAL4: mem 0x662A6 (block1 file 0x262A6) BNE 0x662D4 (E3 16) -> BRA 0x662D4 (E0 16, non-delayed; W3 F0 16 was BRA:D and would execute delay slot 0x662A8). Forces state4 through normal moov/udta finalize path; emulator-real-image proof: state4 stock -> 0x662A8 fatal [0x66EAA,0x69562] return -1; with 922 -> 0x662D4 normal [0x66DC8,0x6AB42,0x66E16,0x66E62,...] return 0 (with stubbed callees). RISK: state4 may have incomplete/blocked FS/tables; 0x66DC8/0x6AB42 can return -1; writes may be truncated/invalid."
     },
     {
-      "id": 917,
+      "id": 923,
       "level": "Experimental",
-      "name": "AQSCALE_CAP64: cap A s06 scaling-list/matrix builder outputs at 64 instead of 255 (va 0x010858C6/CC/5960/66)",
+      "name": "STOP3: earlier slow-media stop: 0x660E0 CMP #2,R4 (A8 24) -> CMP #3,R4 (A8 34), trigger with 3 free slots left",
       "blocks": [],
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 427934,
+          "file_offset": 155872,
           "orig": [
-            171,
-            225
+            168,
+            36
           ],
           "patch": [
-            160,
-            17
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 427940,
-          "orig": [
-            249,
-            152
-          ],
-          "patch": [
-            242,
-            104
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 428088,
-          "orig": [
-            103,
-            224
-          ],
-          "patch": [
-            108,
-            16
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 428094,
-          "orig": [
-            133,
-            224
-          ],
-          "patch": [
-            142,
-            16
+            168,
+            52
           ]
         }
       ],
-      "blocked": null,
-      "notes": "A s06 tail function 0x0108583C fills a 6x16 byte table at R5 and a 2x64 byte table at R6 from scalar R4 (likely H.264 scaling-list/quant-matrix builder; 6x16+2x64 exact dimensions). Each loop upper-clamps generated inner values to 0xFF (compare constant at 0x58C6/0x5960 and cap load at 0x58CC/0x5966). Patch changes both constants in both loops to 0x40 (64), upper-capping generated entries at 64 instead of 255 (the separate initial-entry cap of 16 is unchanged). Independent of clamp: if 0x0108583C is on active payload quantizer path, matrix values/bitrate should change; else no effect. Ciphertext patch; decoded block1 offsets 0x6879E/0x687A4/0x68838/0x6883E."
+      "notes": "STOP3: same site as 921; CMP #2,R4 -> CMP #3,R4 (A8 24 -> A8 34); triggers slow-media when free<=3 (3 slots = 0x4E0000 B headroom). Compatible with 920."
     },
     {
-      "id": 918,
+      "id": 9200,
       "level": "Experimental",
-      "name": "AQCLAMP_FORCE20_V2: A s06 clamp always returns 20 via entry overwrite (va 0x01085822/24)",
+      "name": "GOP5M: 5 MiB playback GOP buffers in region 1 + matching reader capacities/checks + playback stream window (S+0x110 helper path left 3 MiB)",
       "blocks": [],
+      "blocked": null,
       "changes": [
         {
           "file_idx": 1,
-          "file_offset": 427770,
+          "file_offset": 162490,
           "orig": [
-            209,
+            0,
+            48,
+            0,
             0
           ],
           "patch": [
-            155,
-            0
-          ]
-        },
-        {
-          "file_idx": 1,
-          "file_offset": 427772,
-          "orig": [
-            51,
-            85
-          ],
-          "patch": [
-            10,
-            163
-          ]
-        }
-      ],
-      "blocked": null,
-      "notes": "Same as 915 but forces R6=0x14 (20), a fine-quantizer value. Use only after FORCE40/FORCE51 if direction needs confirmation; if the clamp is active payload QP, forcing 20 should increase full-frame size relative to FORCE40/51 (risk of larger frames/recording stress). Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
-    },
-    {
-      "id": 919,
-      "level": "Experimental",
-      "name": "AQSEL2_ZERO: force A s06 second selector 0x01085618 to return 0 (va 0x01085618)",
-      "blocks": [],
-      "changes": [
-        {
-          "file_idx": 1,
-          "file_offset": 427248,
-          "orig": [
-            140,
-            210,
+            0,
             80,
-            40,
-            167,
-            62
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 162504,
+          "orig": [
+            0,
+            48,
+            0,
+            0
           ],
           "patch": [
-            141,
-            155,
-            207,
-            88,
-            146,
-            154
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189636,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189652,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189666,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189680,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199144,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199370,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199720,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199812,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200184,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200536,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200866,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 201076,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 297152,
+          "orig": [
+            0,
+            96,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            160,
+            0,
+            0
           ]
         }
       ],
+      "notes": "TEMP-ONLY deliverable. 4x GOP buffer size (0x6E4C2/4D2/4E0/4EE) 3->5 MiB; first-read capacity 0x709E6; frame-accept dynamic remaining 0x70AC8 (4th check 0x70B20 compares against this dynamic value, coherent); size-check capacity/limit 0x70C26/0x70C82; trick-read capacities/limits 0x70DF6/0x70F56 and 0x710A0/0x71172; unreferenced chunk helper 0x67AB8/0x67AC6; playback codec stream-window register 0x5001415C (immediate at 0x888C0) 0x600000->0xA00000 = 2 x new 4-buffer span 0x1400000 (same 2x relation as stock 0x600000 <-> 0xC00000 span). Recording window 0x888E2 untouched. Region-2 layout unchanged. S+0x110 3 MiB buffer and its 0x730EC/0x7314C/0x73214 capacities stay stock 0x300000 (self-consistent 3 MiB carve-out inside the 14 MiB S+0x100 block)."
+    },
+    {
+      "id": 9201,
+      "level": "Experimental",
+      "name": "GOP5M-FULL: as 9200 plus S+0x110 3->5 MiB (grow S+0x100 14->16 MiB block and its 14 MiB sub-block check)",
+      "blocks": [],
       "blocked": null,
-      "notes": "A s06 tail 0x01085618 is a fully recovered 11-way unsigned threshold selector returning a table byte from R6. Entry bytes are known (C1 4D...). Patch replaces its first 6 bytes with LDI:8 #0,R4; RET:D; NOP, so every call returns 0 (signed/unsigned byte 0). This tests whether selector 2 output drives rate/quantizer adaptation in the caller 0x010856A8 or elsewhere. If dead/unrelated, no bitrate change; if active, rate-control/bitrate should shift or become unstable. Ciphertext patch; decoded block1 offset 0x684F0."
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 162490,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 162504,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189636,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189652,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189666,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189680,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190564,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199144,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199370,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199720,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 199812,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200184,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200536,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 200866,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 201076,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 209134,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 209230,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 209430,
+          "orig": [
+            0,
+            48,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            80,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 297152,
+          "orig": [
+            0,
+            96,
+            0,
+            0
+          ],
+          "patch": [
+            0,
+            160,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189938,
+          "orig": [
+            0,
+            224,
+            0,
+            0
+          ],
+          "patch": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190796,
+          "orig": [
+            0,
+            224,
+            0,
+            0
+          ],
+          "patch": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "notes": "TEMP-ONLY deliverable. Same 15 sites as 9200 plus the four S+0x110-related 0x300000 immediates (0x6E862 allocation/carve-out in region-2 14 MiB block S+0x100; 0x730EC/0x7314C/0x73214 second reader capacities) moved to 5 MiB. Because the 14 MiB S+0x100 block only has 0x47000 free, its size immediate at 0x6E5F2 is raised 0xE00000->0x1000000 (also makes the following S+0x108 block 16 MiB, harmless no other allocation follows) and the S[0x124]-S[0x10C]<=0xE00000 sanity check at 0x6E94C is raised to 0x1000000. Region-2 usage metric S[0x108]-S[0x30] becomes 0x3ABB000+poolgrowth(0xE5800 with id107)+0x200000 = 0x3DA0800 <= 0x4000000 (check still passes, tail 0x25F800). Highest region-2 address written extends 2 MiB beyond stock/id107 S+0x108 block end: UNKNOWN physical territory, camera risk."
+    },
+    {
+      "id": 9202,
+      "level": "Experimental",
+      "name": "SPS42: SPS writer level_idc 41->42 (High@4.2)",
+      "blocks": [],
+      "blocked": null,
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 324542,
+          "orig": [
+            101,
+            248
+          ],
+          "patch": [
+            167,
+            88
+          ]
+        }
+      ],
+      "notes": "TEMP-ONLY deliverable. Codec variant-A s02 (codec base 0x01480000, flash file 0x4C64C..0x4C64C+0xFFFF) SPS writer at codec plaintext 0x01482D72: replaces the 2-byte `LD @(R13,R0),R0` (plaintext 00 00, stock ciphertext 65 F8; loads the 16-bit [constraint_flags|level_idc] word from SPS object +0x1BC) with `LDI:8 #0x2A,R0` (plaintext c2a0, ciphertext a758). The following code still does R9=(flag<<14)|R0, OR/EXTUH and writes 16 bits as SPS bytes 2..3, so the compat/constraint byte stays 0x00 (flag=0 in every observed clip) and level_idc becomes 42 (0x2A). Stock SPS starts 27 64 00 29 (High@4.1); patched becomes 27 64 00 2A. Ciphertext = plaintext XOR keystream (keystream 65f8) derived from stock decoded image at file 0x4F3BE and decrypted s02_full.bin; file_offset mapping 0x4C64C+0x2D72 cross-checked against id147 (0x4F777, ks 0x3B) and id153 (0x5700A, ks 0x5A81). Side effect: every SPS emitted by this writer (all modes) gets the new level; same instruction length, no alignment/flow change. Codec code cannot be run in the FR emulator, so camera-verify before relying on it. Level 4.2: MaxFS 8704 fits 1984x1088 (8432 MBs) but MaxBR 62.5 Mbps is still below 124.9 Mbps and 64 Mbps; level 5.0: MaxFS 22080 and MaxBR 135 Mbps covers 124.9 Mbps (and 64 Mbps)."
+    },
+    {
+      "id": 9203,
+      "level": "Experimental",
+      "name": "SPS50: SPS writer level_idc 41->50 (High@5.0)",
+      "blocks": [],
+      "blocked": null,
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 324542,
+          "orig": [
+            101,
+            248
+          ],
+          "patch": [
+            166,
+            216
+          ]
+        }
+      ],
+      "notes": "TEMP-ONLY deliverable. Codec variant-A s02 (codec base 0x01480000, flash file 0x4C64C..0x4C64C+0xFFFF) SPS writer at codec plaintext 0x01482D72: replaces the 2-byte `LD @(R13,R0),R0` (plaintext 00 00, stock ciphertext 65 F8; loads the 16-bit [constraint_flags|level_idc] word from SPS object +0x1BC) with `LDI:8 #0x32,R0` (plaintext c320, ciphertext a6d8). The following code still does R9=(flag<<14)|R0, OR/EXTUH and writes 16 bits as SPS bytes 2..3, so the compat/constraint byte stays 0x00 (flag=0 in every observed clip) and level_idc becomes 50 (0x32). Stock SPS starts 27 64 00 29 (High@4.1); patched becomes 27 64 00 32. Ciphertext = plaintext XOR keystream (keystream 65f8) derived from stock decoded image at file 0x4F3BE and decrypted s02_full.bin; file_offset mapping 0x4C64C+0x2D72 cross-checked against id147 (0x4F777, ks 0x3B) and id153 (0x5700A, ks 0x5A81). Side effect: every SPS emitted by this writer (all modes) gets the new level; same instruction length, no alignment/flow change. Codec code cannot be run in the FR emulator, so camera-verify before relying on it. Level 4.2: MaxFS 8704 fits 1984x1088 (8432 MBs) but MaxBR 62.5 Mbps is still below 124.9 Mbps and 64 Mbps; level 5.0: MaxFS 22080 and MaxBR 135 Mbps covers 124.9 Mbps (and 64 Mbps)."
     }
   ]
 }

@@ -141,7 +141,40 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
     `d700bbb5440de940ae116905879816c5`
   - `SPSCP2-MB34-NOSKIPALL-STOP4` MD5 `0ea12f62b519c3cc94b3fe51a15c9c44`,
     recovery `4b2c5efce7bd0010f9b1e845fbd30086`
-- Recommended next camera run: flash `NOSKIPALL-WPROBE1` on full 256 GB FAT32
-  card, record same scene, stop, read FR `0xC089D3A0` len `0xC8`, parse with
-  `wprobe_parse.py`; then run B80F16 on same full card (same scene) as
-  card/sustained-write control. Artifacts in temp `writer-probe/`.
+- Recommended next camera run: flash WPROBE1B (below) on full 256 GB FAT32
+  card, record same scene, stop, read FR `0xC089D3A0` len `0xE0`, parse with
+  `wprobe_parse_v2.py`; then run B80F16 on same full card (same scene) as
+  card/sustained-write control.
+
+## Wave-2 auditor fixes: WPROBE1B + true full-NOSKIPALL mitigations
+
+- `[emulator]` Hook replay stock-vs-cave equivalence PASS on all 6 hooks (30
+  cases, 281/281 cave instructions covered); STOP4/STOP3/FIN4 bytes verified;
+  state machine proof: state3 can finalize normally via stream end
+  (`0x6572E -> 0x6577E -> 0x66290`) or event bit 0x1000; state4 stock takes
+  fatal close; state4+FIN4 reaches normal calls under stubbed callees but is
+  not proven safe on real FS/tables. STOP4/STOP3 leave more slots but do not
+  guarantee drain if card stalls.
+- `[audit]` v1 issues fixed: telemetry length 0xC8 -> **0xE0**, cave 682 ->
+  746 B (`0x2EA`); STOP4/STOP3 blind spot fixed with free_le4/le3/le2/le1/le0
+  counters; parser v2 `--stop 2|3|4`; WPROBE1B base NQ excludes QPR5X (id900)
+  and uses standard MB34 base. WPROBE1B and id900/904 share work+0x1BA0, so do
+  not combine 920 with 900/904.
+- Repo patches 920-923 updated (920 = WPROBE1B 746 B cave). Built/verified:
+  - `SPSCP2-MB34-WPROBE1B` MD5 `c6ea06c4d609e854275bd81eb1b826a5`,
+    recovery `53232b1b32a2123f731b17e0a554e428`
+  - `SPSCP2-MB34-WPROBE1B-STOP4` MD5 `2df7d618b56c68bad7b82eab5f590028`,
+    recovery `d3741ab81e05adeb444d4f38e422cd51`
+  - `SPSCP2-MB34-WPROBE1B-STOP3` MD5 `662601f85d4950d4cc8942bb12f64ccc`,
+    recovery `e7fe1e6dfd4f3ed513b22c2ee752371d`
+  - `SPSCP2-MB34-NOSKIPALL-FULL-STOP4` (true incl. 900) MD5
+    `6b08c3e8c6b05e98fb0ff2d8c11e1265`, recovery `86e7c1e6524112a0e299f79ba9317f2e`
+  - `SPSCP2-MB34-NOSKIPALL-NOQPR` control MD5 `179a72d8c26cd4ad6b6e29399e409197`,
+    recovery `bed90d237f93b0b5d7eaa1f5c0e410e8`
+- Camera sequence: (1) WPROBE1B on full 256 GB FAT32 card, read FR 0xC089D3A0
+  len 0xE0, parse default `--stop 2`: inspect final_state==4 vs 3, free_le2,
+  evt800/evt1000/media_fail/audio; (2) B80F16 same card/scene control;
+  (3) if slow-media state3 overwritten to state4, WPROBE1B-STOP4 (`--stop 4`);
+  success = free_le4_count>0, final_state==3, normal finalize/moov; then
+  minimal NOSKIPALL-FULL-STOP4; (4) FINAL4 last resort only. Artifacts in temp
+  `writer-audit/deliver/`.
