@@ -204,6 +204,39 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   prologue. Wave-3 dump-probe agent is building a live chunk-copy probe for
   these ranges.
 
+## Wave-3 COREQ1 live second-core dump probe (id905)
+
+- Built **`SPSCP2-MB34-COREQ1`** MD5 `88c7599f1f06db4b894fe97fb975c616`
+  (recovery `86a3197018e69609b40631524f510943`); verify + preflight OK,
+  matches agent temp image byte-for-byte. Cave 2200 B at block1 `0x6A800`
+  (s09 zero gap, 332 B headroom), 4 hooks at s11 sites A/B/C/D, replays
+  8 original bytes each and returns to true next instructions
+  (`0x014891E2/0x0148AF62/0x0148BC10/0x0148BB9A`). Emulator 1039 checks, 0
+  fails.
+- Request protocol at `work+0x300` (FR `0xC089BB00`) via USB FD31 magic `CQRQ`
+  (seq, src, len, dst_off, mode, hooks mask); status at `work+0x320` with
+  result/hook/OR/AND/control canaries `st_ctrl_cave=0x17001701`,
+  `st_ctrl_frame=0x9BCF13FC`. Output in `work+0x1BA4..0x1FFF` (1116 B max).
+- Auto sequence 26 entries: A s06 prefix `0x01080000..0x01085593` (21,908 B,
+  20 chunks), A s06 suffix `0x01085994..0x01085E3B` (1,192 B), A s07
+  `0x0108B000..0x0108B0CF` (208 B), A s08 `0x0108BC00..0x0108BFFF` (1,024 B),
+  optional low 0x000F5D74 (256 B) and 0x000E5D92..0x000E5E3B (170 B).
+  One chunk per short recording in auto mode (24-26 recordings), or
+  `live-dump` via USB while recording in one clip if FD31 works during
+  recording.
+- Scripts in temp `%TEMP%/opencode/wave3_coreq1/`: `coreq1_camera.py`,
+  `coreq1_decode_work.py`, `coreq1_decrypt.py` (selftest 8/8 passes), report
+  `REPORT-wave3-coreq1.md`. Decoder/decryptor validate A prologue
+  `8e078ff017810f25`, K candidate `aa8886c8e81357d6`, B s16 `00440044002d0000`
+  and produce full A s06 + B s15/B s16.
+- All-zero / all-FF chunks with valid control canaries mean the second-core
+  window is gated/unreadable at that hook/timing; fallbacks: try hooks B (2),
+  D (8), A (1), C (4) or later timing; if all blank, probe s03/s09 or load
+  timing (not stop-time, already known blank).
+- Note: QPR5X/QPR6 jump to low-helper alias addresses (`0xE91E2` etc.);
+  COREQ1 uses true next VAs (`0x014891E2` etc.). Alias +0x013A0000 makes them
+  equivalent in principle, but COREQ1 proof is cleaner.
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
