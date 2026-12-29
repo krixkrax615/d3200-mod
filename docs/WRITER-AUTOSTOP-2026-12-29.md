@@ -391,3 +391,30 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   branch (state0, normal finalize entered) but after codec error no moov was
   written. Wave-12 agent launched to analyze Ribery status bit/info/factor and
   avoidability/config patch; Wave-11 FS0C agent still tracing finalize failure.
+
+## WPROBE2-FS3 camera success — auto-stop clips finalized with moov (2026-12-29)
+
+- `[camera]` `SPSCP2-MB34-WPROBE2-FS3` (id929+928, image
+  `099f992eb2fff3aee8635dce672c715f`) auto-stopped clips after Ribery interrupt
+  error; telemetry `evidence/usb/wprobe2_fs3_work2.bin` MD5
+  `64c1a2852cb7f86c607afcd975fb5fa7`: event_count=3, Ribery error `6A9C6`
+  (ws=0, info=3, factor=9, status m6=0x100), `65586` state0 read, ring seq3
+  `6559A` wrote **state=3** (FS3 active), no writer-local/watchdog/fs-callback
+  errors.
+- `[camera]` New clips in `114D3200` (full 256GB FAT32 card):
+  - `DSC_1698.MOV`: 17,234,914 B, **ftyp+mdat+moov finalized**, 42 frames,
+    1.7518 s, 1984x1080 24fps, container 78.7 Mbps / video 76.1 Mbps, 13 tiny
+    (31.0%); ffmpeg decode error lines 14 (~tiny count) -> full frames clean.
+  - `DSC_1699.MOV`: 27,246,500 B, **finalized**, 72 frames, 3.003 s,
+    container 72.6 Mbps / video 70.5 Mbps, 30 tiny (41.7%); decode error
+    lines 32 (~tiny count).
+  - Earlier normal-stop clip `114D3200/DSC_1697.MOV`: 54,895,049 B finalized,
+    153 frames, 6.38 s, 67.0 Mbps, 71 tiny; telemetry event_count=0.
+- `[camera]` **FS3 id928 validated**: on force-stop bit 0x1000 with state=0,
+  writing state=3 lets `0x66290` take the normal moov path and produce a valid
+  finalized file even after the Ribery codec interrupt error. (FS0 id927
+  produced no moov on disk; FS3 is the working fix.)
+- Next: build clean production FS3 variants without probe (e.g.,
+  NOSKIPALL-FULL-FS3, B80F16-FS3) and verify; keep investigating Ribery error
+  root cause (Wave 12) to avoid early auto-stops at high bitrate; combine FS3
+  with playback fixes later.
