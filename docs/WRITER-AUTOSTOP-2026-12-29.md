@@ -266,3 +266,31 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   counters 0x697CC/0x697F6, 0x6971E call/len).
 - Artifacts temp `writer-audit/w6/deliver/` (`W6-REPORT.md`, media_probe3.log,
   patch_entries, images, fixtures).
+
+## WPROBE1B camera result (2026-12-29)
+
+- `[camera]` New full FAT32 card, `SPSCP2-MB34-WPROBE1B` (id920) flashed; two
+  recorded clips `109D3200/DSC_1696.MOV` and `DSC_1697.MOV`: each 8,519,680 B
+  = 5 x `0x1A0000`, unfinalized (no moov), 19 frames (~0.79 s), ~86 Mbps,
+  2 tiny QP1 each. Camera auto-stopped both clips.
+- `[camera]` WPROBE1B dump `evidence/usb/wprobe1b_work.bin` MD5
+  `4583bf64dc8b98996f6496902abe89cf` (FR `0xC089D3A0` len `0xE0`):
+  free_checks=30, last_free=8, **min_free=7** (pool never below 7/8),
+  slow_pool_count_le2=0, media_checks=4, media_fail_count=0, ev48_count=0,
+  **evt800=0, evt1000=1**, final_state=4, finalize_calls=1,
+  fatal_finalize_count=1, normal_finalize_count=0, used=12,250,699,
+  vacant=0xFFF7FFFF.
+- `[camera]/[inference]` Parser diagnosis: **force-stop event bit 0x1000 seen
+  while state was 0 at `0x65586` -> stock sets state 4 -> fatal close skips
+  moov**. Pool/writer/slow-media/media-shortage/watchdog are NOT the cause for
+  these auto-stops; writer kept up (min_free 7). Source of bit 0x1000 unknown
+  (`0x63920` wrapper -> `0x5F22C` inside `0x5F20A` when state !=0/4, caller
+  `0x5EEB4`; encode_cc error `0x64FBA`; Ribery interrupt errors
+  `0x6A9C6/0x6AAF8`; other writer branches). WPROBE2 agents launched to trace
+  force-stop source and design safe finalize/graceful-stop patch.
+- `[camera]` Side note: playback controls on previous NOSKIPALL firmware:
+  `DSC_1700` stock 1920 clip "plays" with **green artifacts** because base has
+  1984 codec geometry/pitch id106/120/121/122/147 but no id107 (pool/display
+  still 1920); `DSC_1699`/`DSC_1701` 1984 clips silent-return at whitelist.
+  Confirms geometry mismatch expectation; real playback tests need
+  PLAY1984-GOP5M coherent build.
