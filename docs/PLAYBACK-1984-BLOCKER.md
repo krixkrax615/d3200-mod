@@ -373,3 +373,28 @@ Sources: two read-only playback agents (2026-12-29); existing docs
 - Next camera test: flash `acbc508c...`, play DSC_9001 L50 (High@5.0 124 MB)
   first; if it plays, test L42, L41, X124, B50; D0 coded1920-in-1984 remains
   a geometry-mismatch caveat.
+
+## PDEC camera telemetry on PDEC-DECW124 + Wave16 emulator confirmation
+
+- `[camera]` Camera flashed PDEC-DECW124 (`33dda91ebe8324969ee74a92e7dc8d2c`,
+  ids NQ+929+928+107+9200+9204+9210). Playback behavior for L50 and existing
+  1984 clips: enters play, audio plays, timeline advances, no video picture
+  (flickering hourglass), then returns.
+- `[camera]` PDEC dump `evidence/usb/pdec_pdec.bin` MD5
+  `67c22aaf058e3bbf48839ace25277294` (FR 0x9D1A0800 len 0x700): attempts=2.
+  Attempt 1: open=0, MOV probe=0, whitelist=0 (mode 0), codec init=0,
+  core_ret=0, then **exit code 3 at site 20 0x7242C** = decode_disp retry count
+  over (slow media, log 0xD2444; gave up waiting for next picture / decoder
+  not delivering). Attempt 2 all stages RC=0, no exit code written yet.
+  Exit word dump `evidence/usb/pdec_exit.bin`.
+- `[emulator]` Wave16-EMU: FR chain on L50/L42/L41/D0/X124/B50 for BASE and
+  DECW124 passes probe/validator(mode0)/codec init(variant B R4=1)/core(0);
+  real variant-B SPS parser with actual SPS: BASE rejects width 123>=120
+  (fatal 0x215, warn 0x1203); DECW124 width fatal 0 for all 1984 clips
+  (ret 0); D0 and stock C0 (width 119) passed parser even on BASE. GOP real
+  slices pass 216/216; C0 rejected by whitelist on BASE/DECW124, accepted on
+  BOTH build 55b8d428. D0 failure on camera pre-DECW is therefore NOT the
+  width guard; remaining issue is post-SPS decoder/reader/display or hardware.
+- Next: Wave15-DEC1b tracing variant-B decoder activation/output/status and
+  geometry checks; camera stock control on known-good build without id107
+  remains pending.
