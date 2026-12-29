@@ -172,6 +172,51 @@ Outcome mapping:
   GOP5M-FULL only if S+0x110/state-8 path needed. SPS50 test fresh 1080p24 +
   720p record/playback; skip if C7/C8 fail.
 
+## Wave-3 decoder/variant analysis (2026-12-29)
+
+- `[code]` Playback uses **variant A only**: FR has one codec-section downloader
+  `0x88D7E` with one caller `0x6A092` inside codec init `0x69ED2`; variant
+  selector R4 is hard `0` from `0x88CBC` (`0x88D34 LDI #0,R4; RET`). Variant-B
+  branch `0x88E9E` (table `0xD31EC`, flash `0xB1400..0xCD224`, s10-s17) is
+  unreachable; `0x88F7E`/table C has no callers/pointers. Recording and
+  playback load identical variant-A program (s01-s09, same target VAs); no
+  separate decoder microcode is loaded for playback.
+- `[code]` Variant A is now 93,324/117,660 B (79.3%) exact-decrypted. All
+  decrypted A code is encoder/bitstream writer/job dispatch/rate control; no
+  SPS/PPS parser, exp-Golomb reader, CABAC/deblock tables or slice-header
+  decoder; no literal 8192/8704/22080 comparison in readable code. Decoder is
+  fixed-function configured by FR registers, or its logic lives in undecrypted
+  A s06 prefix/suffix/s07/s08 (not downloaded B variant).
+- `[emulator]` Playback register setup (`0x87CBA/0x87CC0`): `0x50014158 =
+  0x0053C800`, `0x5001415C = 0x00600000` stock -> `0x00A00000` with id9200
+  (matches 4x5 MiB); `0x50014958/5C` stay 0 in playback. Geometry written to
+  `0x500149xx`: `0x50014904=0x1FE000`, `0x50014908=0x2FD000`,
+  `0x5001490C=0x0780` stock; **id106 (already in base ids 103-106) patches
+  these to 0x20F000/0x316800/0x07C0** — geometry/pitch registers already 1984
+  in PLAY1984 builds.
+- `[code]/[camera]` SPS writer loads `[constraint,level]` from object +0x1BC
+  (`0x1482D72`); patches 9202/9203 replace with `LDI #0x2A/#0x32` at file
+  `0x4F3BE` (ct 65F8 -> A758/A6D8), unconditional for all SPS including 720p.
+  Recording evidence shows a job ceiling <=8192 MBs (E1904 8092 records;
+  B1936 8228 and E1984 8432 stall), no such check in readable code -> hardware
+  or undecrypted s06. 124x68=8432 MBs: level 4.1 fails MaxFS 8192; 4.2 fits
+  8704; 5.0 (MaxFS 22080, MaxBR 135 Mbps) is fully conformant for 124.9 Mbps.
+  If decoder enforces level_idc, 4.2/5.0 needed; if hard 8192 limit is
+  level-independent, no SPS level helps.
+- Additional built/verified (standard base; verify+preflight OK):
+  - `SPSCP2-MB34-PLAY1984-GOP5M-SPS42` (base+107+9200+9202) MD5
+    `f130dff9c73499dc744c869b10756857`, recovery
+    `fa6d4f266298b3e8556a0fe05cb364eb`
+  - `SPSCP2-MB34-PLAY1984-BOTH-GOP5M-SPS50` (base+107+9107+9200+9203) MD5
+    `8ff9fce95d9f3c075ea4833f5b172ce3`, recovery
+    `3261b3b24df732c8556bc5ef2179c9ed`
+- Shortest decoder proof on current build (no id107, id106 present): C0 ->
+  C2 (4.1) -> C11 (4.2) -> C16 (5.0), all tkhd 1920/1.16MB GOP/codec geometry
+  already 1984. C2 plays => decoder accepts 124x68 at 4.1; C2 fails but
+  C11/C16 play => MaxFS enforced; all fail => hard level-independent 8192/1984
+  rejection (1984 playback dead unless bypassed). Then C13. Under PLAY1984-GOP5M:
+  C4 -> C6 -> C7 -> C8 -> C12 -> C5/C14/C9/C10; SPS50 only if C7/C8 pass.
+
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.
