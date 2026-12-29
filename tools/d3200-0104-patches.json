@@ -116719,6 +116719,186 @@
       ],
       "blocked": null,
       "notes": "COREQ1: request-driven + auto-sequence codec-side second-core memory dump probe. Hooks: same four proven s11/s02 hook sites as QPR5X/QPR6 (A 0x014891DA, B 0x0148AF5A normal, C 0x0148BC08 skip, D 0x0148BB92 desc) overwritten by 8-byte LDI:32/JMP trampolines XOR-patched in ciphertext. Cave: block1 file 0x6A800 = runtime 0x82A8161C..0x82A81EB3 (2200 B; inside s09 zero gap 0x82A81364..0x82A81FFF, <=2532 B). Work alias 0x82000000..0x82001FFF (FR 0xC089B800): request/status/auto state at work+0x300..0x3FF (FF gap proven by CODECPROBE15/id145; NOT in FR-cleared ranges); output buffer at work+0x1BA4..0x1FFF (0x45C=1116 B; work+0x1BA0..0x1FFF proven active-safe by QPR5X/id900), 4-byte once-per-recording marker 'CQRC' at work+0x1BA0 (cleared by FR 0x89EC4 at each recording start). Manual request at work+0x300 via USB FD31: +0x00 magic 'CQRQ'(0x43515251), +0x04 seq (nonzero, != last), +0x08 src, +0x0C len(<=0x45C), +0x10 dst_off(0x1BA4..0x2000-len), +0x14 mode(0=dword,1=byte), +0x18 hooks mask(0=any,1=A,2=B,4=C,8=D); +0x1C reserved. Status at work+0x320: +0x00 'CQST'(0x43515354, written last), +0x04 seq/auto entry index, +0x08 result(0=OK,1=auto done,2=bad len,3=bad dst,4=bad mode,5=unaligned,6=src not whitelisted), +0x0C hookmask, +0x10 src, +0x14 len, +0x18 dst_off, +0x1C OR-of-copied elements (0 => all zero), +0x20 AND-of-copied elements (FFFFFFFF dword / FF byte => all FF), +0x24 first dword at dst, +0x28 last element loaded, +0x2C control read [0x82A8161C], +0x30 control read [0x01480000], +0x34 mode, +0x38 flags(0=manual,1=auto). Auto state at work+0x3F0: +0x00 auto_idx, +0x04 last_req_seq, +0x08 auto_hooks mask (0=any), +0x0C 'CQAU'(0x43514155); if magic != CQAU cave initializes auto_idx=0/auto_hooks=0. Auto sequence = 26 single-range entries (16 B each in cave table): entries 0..19 A s06 prefix 0x01080000..0x01085593 (21908 B, 1116 B chunks, last 704 B); 20..21 A s06 suffix 0x01085994..0x01085E3B (1192 B = 1116+76); 22 A s07 0x0108B000..0x0108B0CF (208 B); 23 A s08 0x0108BC00..0x0108BFFF (1024 B); 24 optional low 0x000F5D74 len 0x100; 25 optional low 0x000E5D92..0x000E5E3B len 0xAA byte-mode. Each recording copies at most one auto entry into work+0x1BA4, sets marker and increments auto_idx; repeated frames in the same recording do nothing. Manual requests are serviced once per new seq on any allowed hook (or live over USB FD31/FE34 while recording if PTP is responsive); reads only whitelisted ranges [0x01080000..0x01085E3C), [0x0108B000..0x0108B0D0), [0x0108BC00..0x0108C000), [0x000F5D74..0x000F5E74), [0x000E5D92..0x000E5E3C); no hardware/MMIO writes; saves/restores R0-R11+RP on stack (R12 scratch as in QPR5X trampolines); replays overwritten original bytes then continues at the true next instruction (A 0x014891E2 / B 0x0148AF62 / C 0x0148BC10 / D 0x0148BB9A; QPR5X/QPR6 instead jumped to low-helper epilogues, which is NOT repeated here); never writes work+0x000..+0x2FF, +0x360..+0x3EF, +0x1800..+0x1B9F, or source/resident regions. Emulator-validated (26/26 auto entries, manual OK/error/hook filter/byte/unreadable classification, hook register/stack preservation)."
+    },
+    {
+      "id": 930,
+      "level": "Experimental",
+      "name": "AQCLAMP_FORCE1_V2: A s06 clamp always returns 1 via entry overwrite (va 0x01085822/24)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427770,
+          "orig": [
+            209,
+            0
+          ],
+          "patch": [
+            154,
+            80
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Entry-overwrite of recovered A s06 clamp 0x01085822 (MOV R4,R6; ADD R5,R6) with LDI:8 #1,R6; NOP. Original CMP #0x33 path sees 1<=51 and the CMP #1/BGE tail succeeds, so every call returns 1 regardless of R4/R5. Finest legal extreme complement to 916 FORCE51. If 0x01085822 is the active payload QP/quality clamp, forcing 1 must produce larger full-frame sizes than baseline/51 (and likely more tiny-skip pressure because rate control cannot raise QP)."
+    },
+    {
+      "id": 931,
+      "level": "Experimental",
+      "name": "AQDELTA_ZERO: force A s06 updater 0x010856A8 return value to 0 (va 0x01085816)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427758,
+          "orig": [
+            3,
+            208
+          ],
+          "patch": [
+            72,
+            64
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Recovered A s06 helper 0x010856A8 computes a signed-byte delta from 11-way selector A/B table bytes, struct fields +0x34/+0x6C/+0xA8, fixed-point helper 0x000E5A42 and counters. Its epilogue at 0x01085816 is MOV R9,R4; 0x01085818 EXTSB R4; LEAVE; RET. Patch 0x01085816 MOV R9,R4 (8B 94) -> LDI:8 #0,R4 (C0 04); EXTSB then returns 0 for every call. Tests whether this updater's output drives active rate/quantizer adaptation."
+    },
+    {
+      "id": 932,
+      "level": "Experimental",
+      "name": "AQSEL1_ZERO: force A s06 selector-A return path to 0 (va 0x01085616 delay slot MOV R7,R4 -> LDI #0,R4)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427246,
+          "orig": [
+            212,
+            199
+          ],
+          "patch": [
+            159,
+            183
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "All recovered selector-A (0x01085586) return paths converge at 0x01085612 EXTSB R7; 0x01085614 RET:D; delay slot 0x01085616 MOV R7,R4. Patch 0x01085616 8B 74 -> C0 04 (LDI:8 #0,R4) makes selector A return 0 on every path through the recovered tail. NOTE selector-A entry bytes 0x01085586..0x01085593 are not recovered; if the missing prefix contains an early return path not reaching 0x01085612, that path is unaffected (medium confidence, to be confirmed by a live dump)."
+    },
+    {
+      "id": 933,
+      "level": "Experimental",
+      "name": "AQSCALE_CAP16: cap A s06 scaling-list/matrix builder outputs at 16 instead of 255 (va 0x010858C6/CC/5960/66)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427934,
+          "orig": [
+            171,
+            225
+          ],
+          "patch": [
+            165,
+            17
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427940,
+          "orig": [
+            249,
+            152
+          ],
+          "patch": [
+            247,
+            104
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428088,
+          "orig": [
+            103,
+            224
+          ],
+          "patch": [
+            105,
+            16
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428094,
+          "orig": [
+            133,
+            224
+          ],
+          "patch": [
+            139,
+            16
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same four compare/cap constants as 917 AQSCALE_CAP64, but LDI #0xFF,R0 (CF F0) -> LDI #0x10,R0 (C1 00), upper-capping generated 4x4/8x8 scaling-list entries at 16 (flat H.264 base value) instead of 255 or 64. Initial col0 cap remains 16. Emulator-verified with synthetic H.264/flat16 base lists: at moderate R4 all generated entries become 16 (flat matrix). Strong opposite-direction probe of 0x0108583C."
+    },
+    {
+      "id": 934,
+      "level": "Experimental",
+      "name": "AQDELTA_POS8: force A s06 updater 0x010856A8 return value to +8 (va 0x01085816)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427758,
+          "orig": [
+            3,
+            208
+          ],
+          "patch": [
+            72,
+            192
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "0x01085816 MOV R9,R4 -> LDI:8 #0x08,R4 (C0 84); EXTSB returns +8 from 0x010856A8. Direction probe if 931/controls show the updater is active."
+    },
+    {
+      "id": 935,
+      "level": "Experimental",
+      "name": "AQDELTA_NEG8: force A s06 updater 0x010856A8 return value to -8 (va 0x01085816)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427758,
+          "orig": [
+            3,
+            208
+          ],
+          "patch": [
+            71,
+            192
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "0x01085816 MOV R9,R4 -> LDI:8 #0xF8,R4 (CF 84); EXTSB sign-extends 0xF8 to -8, returned from 0x010856A8. Opposite direction probe to 934."
     }
   ]
 }

@@ -237,6 +237,56 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   COREQ1 uses true next VAs (`0x014891E2` etc.). Alias +0x013A0000 makes them
   equivalent in principle, but COREQ1 proof is cleaner.
 
+## Wave-3 quantizer semantics + corrected A s06 tail (2026-12-29)
+
+- `[computed]` B s17 is not all zero; sparse 32-bit values corrupted a few
+  bytes of the D-derived A s06 tail. Corrected `a_s06_tail_corrected.bin/.asm`
+  fixes `0x1085944..0x1085953` and restores `0x1085990 RET`; inferred partial
+  B s17 nonzeros at offsets 0x3B0..0x3BF and 0x3FC..0x3FD. Patch sites of
+  910-919 are outside corrupted bytes (still valid); W8's `0x000E5D92`
+  reference was a corruption artifact (true pointer `0x000E5D9C`).
+- `[code]` A s06 tail roles:
+  - `0x1085586`/`0x1085618`: 11-way threshold -> table-byte selectors;
+  - `0x10856A8`: rate/quality delta updater using selectors, fixed-point
+    helper `0x000E5A42`, accumulated counters, signed byte return;
+  - `0x1085822`: exact `clamp(R4+R5,1,51)`;
+  - `0x108583C`: H.264 scaling-list generator producing 6x16 + 2x64 bytes from
+    base tables `0xE5D9C` (2x64) and `0xE5E1C` (2x16) + scalar q.
+- `[camera]/[code]` Camera SPS has `seq_scaling_matrix_present_flag=1`, all
+  list-present flags 0; PPS scaling flag 0 -> decoder infers H.264 default
+  non-flat scaling lists matching q=0 output. `AQSCALE_CAP64` changes 0/224
+  entries at q=0/1 but 104-194/224 at q>=5; new **AQSCALE_CAP16** changes
+  190/224 entries even at q=0 -> stronger table-builder probe.
+- `[emulator]` Clamp variants 915/916/918/930 verified exact constants; selector
+  B 919 returns 0; selector A return-tail 932 returns 0 (missing entry prefix
+  caveat); updater 931/934/935 return 0/+8/-8; 917 CAP64 correctly caps both
+  loops.
+- `[code]` B s15 prefix = command/register glue only, no QP/quant arithmetic;
+  `0x010E40A0/A4/A8/B4` packer format/flags; 0x010E49xx status/handshake; main
+  A s03 aliases same bank with no confident quantizer field. Remaining
+  quantizer code in unrecovered B s15 tail/s16 or A s06 prefix.
+- New repo patches/builds (standard SPSCP2-MB34 base, verify + preflight OK):
+  - **930 AQCLAMP_FORCE1_V2** MD5 `4b874b5e3ed38b6f8134f0372290d15f`
+    (recovery `293229429546c94d8dc362c11987eaae`)
+  - **931 AQDELTA_ZERO** MD5 `edd3a6aa7a824e88e1b64ee2f9cbefde`
+    (recovery `7ad4850dad825acbe2432e34f98bdb10`)
+  - **932 AQSEL1_ZERO** MD5 `c204f6ae9d3a7220554f37fb616b6554`
+    (recovery `224b72df4a4858f29e3579ae5be45002`)
+  - **933 AQSCALE_CAP16** MD5 `8cf3c51a9f9a764e1dbb628cf647332a`
+    (recovery `ff8ccb9b9b4d76f35b2c9301070ef3a1`)
+  - **934 AQDELTA_POS8** MD5 `aedf98bbe089a74dce7c45d6b6cc66eb`
+    (recovery `e2608fb9c7f8b715963bd2976f75550d`)
+  - **935 AQDELTA_NEG8** MD5 `39c7c16755f231557bf60bd2216e92dd`
+    (recovery `004162f8cd006f1c91944949ad47ee0d`)
+- Recommended camera priority (single variable, same-base baseline): **933
+  AQSCALE_CAP16**, 916 AQCLAMP_FORCE51_V2, 930 AQCLAMP_FORCE1_V2, 917
+  AQSCALE_CAP64, 931 AQDELTA_ZERO, then 915/918/919/932/934/935 and 913
+  QTBL_ALLMAX. Sharp full-frame avg change (>25%) or tiny-fraction shift =
+  quantizer/rate path active; no change across clamp/builder/updater probes
+  proves these helpers are not active payload quantizer in this mode.
+- Artifacts temp `%TEMP%/opencode/w3_quant/` (`REPORT-wave3-quant.md`,
+  corrected asm/bin, EMULATOR_PROOF.txt, patches 930-935, canonical builds).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
