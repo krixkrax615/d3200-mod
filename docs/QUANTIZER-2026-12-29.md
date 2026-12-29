@@ -332,6 +332,46 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   blocks null, helpers are not active payload quantizer; pivot to live A s06
   prefix/encoder-core dump (COREQ1 id905).
 
+## Wave-5 COREQ2 live 0x01040000 workspace probe (id906)
+
+- `[computed]` Re-mapped old 8 KiB `0x01040000` runtime dump: 0x0000-0x014B A
+  s05 plaintext; 0x014C-0x0A97 config/context struct family (two copies; MB
+  0x78/0x44 at 0x2D4/0x2D8); 0x04A3-0x04B6 driver-A QP->scale table;
+  0x04E0-0x04FB rate-like BE32 9,18,61,125,443,443,443; 0x059C ladder
+  `600,500,400,300,200,100,0`; 0x05C8/CC/D4/D8 `425/1200/700/1000`;
+  true high-entropy start 0x0A98 (not 0x09E3); 0x1700-0x17C3 196 B FF gap.
+  B s14 (0x528 B) sparse table fade; no match to A tables.
+- `[code]/[emulator]` **COREQ2 id906** built: cave 2084 B at
+  `0x82A8161C..0x82A81E3F` (MD5 `56d79ab348d925f7022478a34a036a18`), same
+  A/B/C/D hooks; 8x1024 B auto chunks (`0x01040000+i*0x400 -> work+0x1BA4`) or
+  live/manual requests; whitelist `[0x01040000,0x01042000)`. Per-frame ring in
+  work+0x1BC0..0x1FFF with 5 layouts (cand 0x4A0/0x4E0, head 0x01040000..FF,
+  rate 0x590/0x5C0, state 0x14C/0x16C, tail 0xA98/0xAB8). Emulator 1101
+  checks, 0 fails.
+- Built/verified repo builds (standard base; verify+preflight OK):
+  - `SPSCP2-MB34-COREQ2` MD5 `64352be0592e15218ea7b4504ede9670`
+    (recovery `c4eac6737007a497c78f9f8aec760082`)
+  - `SPSCP2-MB34-COREQ2-Q961` (AQSCALE_ALL255) MD5
+    `9218e734b2067a518d159fc6e793e983` (recovery `e7575b19...`)
+  - `SPSCP2-MB34-COREQ2-Q962` (AQSCALE_ALL1) MD5
+    `bfe00027edd1c225e758ff945662490c` (recovery `2908703d...`)
+  - `SPSCP2-MB34-COREQ2-Q916` (FORCE51_V2) MD5
+    `5c1fbe590c8de70386a541a31ad1cd7f` (recovery `3aa1ffa4...`)
+  - `SPSCP2-MB34-COREQ2-Q930` (FORCE1_V2) MD5
+    `3b944e3844dc3100dcbe9677da3519ff` (recovery `5374d5e7...`)
+- Conflict: 906 must not combine with 900/904/905 (same cave/hooks/work alias)
+  or 920 (telemetry overlap work+0x1BA0..0x1C7F). Quantizer alternatives share
+  sites; flash one per image.
+- Camera workflow: `coreq2_camera.py` (`arm-ring`, `read-ring`, `dump-auto`,
+  `live-dump`, `status`); `coreq2_analyze.py` (`ring`, `dump-dir`,
+  `compare-dumps`, `compare-rings`). Baseline probe-only -> ring layouts + 8 KB
+  dump -> Q961 -> Q962 -> fallback Q916/Q930/Q963/Q964. Expected 961 vs 962
+  signature: builder 0x0108583C output bytes (96+128) all FF/01 if buffers live
+  in this page; bitstream opposite direction (255 smaller full frames, 1
+  larger); else indirect RC/QP field changes or null result.
+- Artifacts temp `wave5_quant_live/` (`REPORT-wave5-quant-live.md`,
+  workspace_map.json, cave/emu/patches/builds/scripts).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
