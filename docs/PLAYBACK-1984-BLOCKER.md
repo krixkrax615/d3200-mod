@@ -98,6 +98,33 @@ Outcome mapping:
   6-frame GOP under 3 MiB (roughly B80F16-class bitrate with peak checks) until
   GOP buffer limits or decoder limits are proven patchable.
 
+## Validated acceptance builds (agent + lead, 2026-12-29)
+
+- `SPSCP2-MB34-PLAY1984` = base + id107 (ids 8..147 + 107), MD5
+  `cdb834222b55d64c806f72b6d6484ab1`, recovery MD5
+  `c0a23dd6a65e97bac9ab888612820352`. Gate accepts only 1984x1080;
+  geometry/pool 1984 (pool total `0x1BCA800`, slots `i*0x316800`); emulator
+  proof: 1984x1080 accept, 1920x1080 reject expected (replaces whitelist),
+  GOP checks still reject >0x300000. verify/preflight OK.
+- `SPSCP2-MB34-PLAY1984-BOTH` = base + id107 + **id9107** (48-byte cave at
+  `0x557680`, gate accepts 1920x1080 OR 1984x1080 into mode 0 while geometry
+  stays 1984), MD5 `10b52ccfaca11bda8c2616b80ba26c65`, recovery MD5
+  `7ee1308716b82d9b6382f4b88cef6b58`. Intended only for 1984-stream clips
+  with 1920 `tkhd` (C1/C2/C3/C11/C13/C16/C17), not stock 1920 streams.
+- id107 audit: 20/20 orig bytes match stock+MB34 base, no overlap with 29 base
+  patches, 0 protected bytes, CRC/round-trip OK; 33 bytes diff vs base.
+- id114 (1984x1116) is NOT coherent on SPSCP2-MB34 (conflicts with P1A ids
+  103-106/108/109 and lacks P1B presets); do not use.
+- Missing after id107: all 18 `0x300000` GOP buffer/capacity/dynamic/check
+  sites (0x6E4C2/4D2/4E0/4EE, 0x67AB8/AC6, 0x6E862, 0x709E6, 0x70AC8,
+  0x70C26/82, 0x70DF6, 0x70F56, 0x710A0, 0x71172, 0x730EC, 0x7314C,
+  0x73214) must move together; SPS High@4.1 under-declared; decoder 124-MB /
+  pitch 0x7C0 acceptance unknown.
+- Camera test order: State A (current firmware w/o id107) C0 stock must play;
+  C2/C11/C16/C13/C3/C17/C1 test tkhd-1920 1984 streams; State B (PLAY1984)
+  C4 -> C6/C7/C8 -> C12 -> C5/C14; optional BOTH cross-checks. Do not treat
+  stock 1920 clips failing on PLAY1984 as regression.
+
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.
