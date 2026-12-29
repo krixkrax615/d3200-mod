@@ -217,6 +217,61 @@ Outcome mapping:
   rejection (1984 playback dead unless bypassed). Then C13. Under PLAY1984-GOP5M:
   C4 -> C6 -> C7 -> C8 -> C12 -> C5/C14/C9/C10; SPS50 only if C7/C8 pass.
 
+## Wave-4 playback decoder vs recording core (2026-12-29)
+
+- `[code]` Playback and recording use the **same downloaded variant-A codec
+  program**; difference is FR init mode in `0x87CBA` (`0x88734` playback vs
+  `0x880B2` recording), work-area bases/offsets, and stream-window register
+  banks. Playback writes only 14 regs in `0x500141xx/0x500149xx`
+  (`14158=0x0053C800`, `1415C=0x00600000` -> 0xA00000 with id9200;
+  `14900..0C` geometry/pitch; `14988/97C`, `14930/34`, `14960/64`, `14980/84`
+  work buffers). Recording uses `14958/5C` stream window and different work
+  base `0xC2184000`. No hidden decoder register bank in FR code; variant B
+  0xB1400-0xCD224 unreachable dead alternate build.
+- `[camera]/[code]` Old "8192-MB ceiling" was a **driver-B config guard** on
+  `C7514+4` width_mbs/MB count: E1984 (124 MB) and B1936 (121 MB) stall;
+  E1904 (119 MB) records; forcing driver-B +4=124 while pixel width 1920
+  stalls. UV/SPSCP2-MB34 leave driver-B +4/+5=120x68 and change coded-size
+  state elsewhere (id122 `C7B9C+18=124`, id121 MB builder `124/8432`, id147
+  SPS 124) and record real 124x68=8432 MB fine. Encoder hardware handles
+  124 MB/1984; decoder capability separate unknown.
+- `[code]` **Critical candidate correction:** 6-frame/1-chunk clips are
+  rejected by the MOV probe before gate/decoder — video track requires sample
+  count >=12 (`0x67600`) and chunk count >=2 (`0x676B0`). Invalid old
+  candidates: C2, C4, C6, C7, C8, C11, C16 (6 samples/1 chunk). Valid old
+  candidates: C0,C1,C3,C5,C9,C10,C12,C13,C14,C15,C17.
+- New valid 12-frame/2-chunk candidates in temp
+  `%TEMP%/opencode/forensic/candidates_w4/` (README+manifest):
+  - `L50_dupGOP_12f_1984_lvl50.MOV` (High@5.0 conformant; GOPs
+    1,156,222 B each, ~37 Mbps; MD5 d1b6e57b...) — decisive 124-MB decoder test
+  - `L42_..._lvl42.MOV` (MaxFS 8704 fits; MD5 9ceaf7e3...), `L41_..._lvl41.MOV`
+    (MaxFS 8192 fails; MD5 4bb0d1ff...), `L40` negative control, L51, plus
+    1920-tkhd twins for BOTH build.
+  - `D0_stock1657_12f_1984_coded1920.MOV` (120-MB coded camera stream in 1984
+    container; MD5 1352ea3c...) — decouples 120-MB decode from 1984 gate/pitch
+  - `D0_stock1657_full_1984_coded1920.MOV` (full 189f/32 chunks)
+  - `X120..X124` x264 High@5.0 12f/2-chunk width bracket 1920/1936/1952/1968/1984
+  - `B50_b80_12f_1984_lvl50.MOV` (b80 12f, GOPs 1.08+3.04 MB <3 MiB, ~66 Mbps)
+  - `E4x/E5x_newcard_12f_1984_lvl*.MOV` (real newcard 12f; GOP1 3,548,018 B
+    needs GOP5M).
+- Ranked hypotheses: H-A level-dependent decoder (4.2/5.0 fixes); H-B decoder
+  ignores level and accepts 124 MB/pitch 0x7C0 once gate/GOP/geometry patches
+  present (encoder accepts 8432; 11-bit pitch supports 0x7C0); H-C hard
+  level-independent <=120 MB/<=8192 MBs or width <=1920 in undecrypted A s06
+  or fixed hardware; H-D FR pipeline/pitch mismatch; H-E file-level false
+  negatives (6f/1chunk/GOP>3MiB).
+- Minimal camera test on **PLAY1984-GOP5M** (`c008f056...`): `L50` -> `L42` ->
+  `L41` (optional L40); L50 plays -> 1984 decode works; L42 fails -> need SPS
+  5.0 (id9203 for recordings); L50+L42 play, L41 fail -> MaxFS/level 4.1 is
+  blocker; L41 plays -> decoder ignores level. Then `D0_12f` (120-MB coded in
+  1984 container; if L50 fails but D0 plays -> rejection is specifically
+  124-MB SPS/width); then `X124` independent x264 control; only if all fail
+  try X120->X123 width bracket. Do NOT use 6-frame candidates; do NOT run
+  1984-stream/tkhd1920 files on builds without id107 (id106 geometry 1984 vs
+  pool/display 1920 mismatch). Optional end-to-end on
+  PLAY1984-GOP5M-SPS50 (d05c561c...) record fresh 1080p24 + 720p, ffprobe SPS
+  High@5.0, playback.
+
 Sources: two read-only playback agents (2026-12-29); existing docs
 `PLAYBACK-CHAIN-TRACED.md`, `BIGGER-FILE-DESIGN.md`, `bigger-file/3-playback-acceptance.md`,
 `PLAYBACK-FIX-DESIGN.md`, `USB-RAM-DIAGNOSTICS.md`.
