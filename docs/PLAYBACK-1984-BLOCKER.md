@@ -504,3 +504,26 @@ Sources: two read-only playback agents (2026-12-29); existing docs
   valid display table/PTS, draw-success markers, exit0; work_full MD5s
   6550e27c (9101), efc0f02b (9104), cb90ad09 (9103); FR state 8122fc2c,
   e60983d8, 61705150.
+
+## Wave-24 POOLFORMAT: pool layout solved; decoder only writes 120 MB / 30 tiles
+
+- `[computed]` Pool is **64x16 tiled**, not linear: tile 64 B wide x 16 rows
+  (1024 B row-major inside tile); offset(y,x)=((y>>4)*31+(x>>6))*1024+
+  (y&15)*64+(x&63); luma 68 bands=0x20F000; UV NV12 34 bands=0x107800 at
+  slot+0x20F000; slot stride 0x316800.
+- `[computed]` D1 working slot2 (after 9102) reconstructed with this mapping is
+  byte-exact 100.00% on all active Y/U/V vs ffmpeg D1 display frame9
+  (pts 9009). Confirms layout and validates working 1920-coded playback.
+- `[computed]` L50/9104 slot2 after F0_SKIPBOTH: rows 0..15 (band0) are real
+  L50 picture for cols0..1919, 93.58% exact vs L50 frame9 (rows0..6 100%);
+  rows16..47 are newly written corrupt garbage; rows48..63 partially
+  overwritten; rows64..1079 and UV rows32..539 are 100% stale D1 frame7 from
+  an earlier playback. Tile column 30 (cols1920..1983) luma+UV remains 0xFF
+  even in the correctly decoded band0, where L50 source has real picture.
+  Decoder wrote only 30 tiles / 120 MB per band (1920 cols), not 31 / 124 MB.
+- `[inference]` 124-MB/1984-wide H.264 decode is broken at codec decoder /
+  hardware level (max 120 MB / 1920-column width); FR display/raster patches
+  cannot fix it. 1920-coded streams in the 1984 container/geometry work nearly
+  perfectly. Next: test low-bitrate 1984-coded clips (E50/X124) and width
+  bracket X120..X124 to confirm width cutoff; proper firmware should keep
+  1920-coded playback-compatible recording or accept 1984 clips only on PC.
