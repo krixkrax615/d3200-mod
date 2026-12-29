@@ -81,7 +81,7 @@ Priority order: (1) tiny-frame root cause -> (2) real quantizer / encoder-core c
 
 | Workstream | Active agent(s) | Status |
 |---|---|---|
-| W1 tiny-frame | CACC8 causal-chain tracer; Build A (`NOSKIPALL`) built | active; NOSKIPALL MD5 `5c6aface5ef70b8cdf28258d9f9e2a29` on card |
+| W1 tiny-frame | CACC8 causal-chain tracer; Build A (`NOSKIPALL`) built | active; NOSKIPALL MD5 `5c6aface5ef70b8cdf28258d9f9e2a29` on card, flashing in progress; last camera-tested SKIPGUARD3 |
 | W2 quantizer/encoder-core | Quantizer/second-core agent | active |
 | W3 writer/auto-stop | Recorder/writer ceiling agent | active |
 | W4 playback | Playback validator tracer (done): whitelist `0x6FAB8` rejects 1984x1080 before decode; 3 MiB GOP limit; draft id107; stream/container forensic agent | validator findings recorded in `PLAYBACK-1984-BLOCKER.md`; controls on card |

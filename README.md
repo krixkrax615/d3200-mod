@@ -161,6 +161,7 @@ python tools/preflash.py firmware/experimental/D3200_0104_mod-NAME.bin
 | [docs/CARD-FAT32-BOOT.md](docs/CARD-FAT32-BOOT.md) | full 256 GB FAT32 slow-boot cause, FAT scans, loader limits, FSInfo bypass designs |
 | [docs/PLAYBACK-1984-BLOCKER.md](docs/PLAYBACK-1984-BLOCKER.md) | in-camera playback rejection of 1984x1080 clips, whitelist/GOP/SPS, test matrix |
 | [docs/ENGINEERING-TEAM.md](docs/ENGINEERING-TEAM.md) | team roles, workstreams, evidence rules, handoff checklist |
+| [docs/FIRMWARE-ARCHIVE-MAP-2026-12-29.md](docs/FIRMWARE-ARCHIVE-MAP-2026-12-29.md) | canonical firmware image/container/section coverage map, stale-claim corrections, per-workstream address/symbol index |
 | [docs/ONE-TO-ONE-TEST.md](docs/ONE-TO-ONE-TEST.md) | every 1:1 stage and its camera result |
 | [docs/PATCHES.md](docs/PATCHES.md), [docs/TESTING.md](docs/TESTING.md) | older patch verdict summary (ids 1-61) and test log |
 | [docs/BRICK-SAFETY.md](docs/BRICK-SAFETY.md) | the safety rule and exceptions |
