@@ -287,6 +287,51 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Artifacts temp `%TEMP%/opencode/w3_quant/` (`REPORT-wave3-quant.md`,
   corrected asm/bin, EMULATOR_PROOF.txt, patches 930-935, canonical builds).
 
+## Wave-4 direct scaling-list/updater builds (ids 960-972, 2026-12-29)
+
+- `[code]/[emulator]` Four 2-byte loads feeding builder `0x0108583C` stores
+  (VA 0x1085874/0x10858D6/0x1085918/0x1085970) can force all 224 bytes
+  (6x16 + 2x64) to a constant independent of q/base tables:
+  - 960 AQSCALE_ALL16, 961 AQSCALE_ALL255, 962 AQSCALE_ALL1;
+  - 971 AQSCALE_SLOPEBASE (0x1085884 C10D->C00D, 0x1085926 C40D->C00D);
+  - 972 AQSCALE_T1_TO_T2 (T1 LDI:32 literals 0x1085852/587C/58A2 redirected
+    0xE5E1C -> 0xE5D9C).
+  Emulator proves 960/961/962 exact constant on 12,096/12,096 bytes across 6
+  base-list sets x 9 q values; 971/972 differences verified.
+- Orthogonal updater/selector patches emulator-verified: 963 AQDELTA_POS50,
+  964 AQDELTA_NEG50, 965 AQSEL1_POS10, 966 AQSEL1_NEG10 (missing-prefix
+  caveat), 967 AQSEL2_POS10, 968 AQSEL2_MAX255, 969 AQBR_B129_ON,
+  970 AQBR_B12A_ON.
+- Driver-B/budget canonical builds already exist for 160,172,173,174,175,176,
+  177,179 (MD5s in patch DB/verify-image); existing temp captures for
+  160/172/173/174/175/177 show full-frame avg ~440-530 KB vs ~500-550 KB
+  baseline (no >25% hit, likely negative/weak); b48 unfinalized; no 176 capture.
+- New standard-base builds (verify+preflight OK; agent MD5s match repo builds):
+  960 `6bc7b42c619bcf42c8be11962b2f95d9`, 961
+  `b61f90870ec4ceca016b0e8f500cd1a9`, 962
+  `a24379b9c6f250a7488698af66bea55e`, 963
+  `533e74830305ab20fac44930bc043517`, 964
+  `a8e42a5a6f803cceb7233c367456d2da`, 965
+  `20d5285cc12697419203c24047f953c3`, 966
+  `168397919fcce4d973c74ee95424e133`, 967
+  `8b269d0fd3b29b5cf91e082c73c2f172`, 968
+  `b7dacf84224d6beee849e0c933dd65d2`, 969
+  `dc9a08607f2ec3216aa7a3a608cee890`, 970
+  `b4e27b72b5511b1bc855d927df91e4e7`, 971
+  `17cea680459c9059841f92d6f7e6cc0f`, 972
+  `73f777967f80bf6f79950b9cd9de0e10`.
+- Minimal ordered camera sequence (same-base baseline first, ~5-8 s clips;
+  positive = repeatable >25% full-frame avg shift or >10-15 pt tiny shift):
+  1) **961 AQSCALE_ALL255** (coarsest safe), 2) **962 AQSCALE_ALL1**
+  (finest, abort if >~70 Mbps/stall) — both null -> builder path inactive, skip
+  960/971/972/917/933; 3) 960 ALL16 if ambiguous; 4) 916 FORCE51_V2; 5) 930
+  FORCE1_V2 — both null -> clamp inactive; 6) 963 POS50 then 964 NEG50; if
+  positive confirm with 931/934/935/967; 7) only if all null: 173 RC6970_0 ->
+  160 BMIN40 -> 172 S3B0 -> 176 D80_ALL0 -> 179 BUDGET48 -> low 175/174;
+  177 QTBLX2 low (existing capture weak/negative). If all six functional
+  blocks null, helpers are not active payload quantizer; pivot to live A s06
+  prefix/encoder-core dump (COREQ1 id905).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,

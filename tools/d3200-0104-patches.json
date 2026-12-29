@@ -117349,6 +117349,472 @@
       ],
       "blocked": null,
       "notes": "Main-firmware-only FAT32 mount fast path. Site mem 0x268460 (block1 file_offset 0x228460; mem=file_offset+0x40000): LDI:32 #0x25EF44,R12 -> LDI:32 #0xAA6400,R12 (orig 9F8C 0025EF44, patch 9F8C 00AA6400), so CALL:D @R12 at 0x268466 enters the cave. Cave 206 B at mem 0xAA6400 (block1 file_offset 0xA66400; stock FF tail 0xA663CC.., unused by any other patch; outside preflash PROTECTED ranges). Fast path only when drive+0x39==3 (FAT32), caller return [R14+4]==0x268886 (normal mount from 0x268882), drive+0x2C primary FSInfo buffer non-null, FSInfo signatures at +0/+0x1E4/+0x1FC match RRaA/rrAa/0xAA550000, free_count (+0x1E8 LE) in 1..maxcluster (drive+0x60), and !=0xFFFFFFFF: writes free_count to *R5 (drive+0x20), sets hint *R6 to next_free (+0x1EC LE) if in 2..maxcluster else 2, returns R4=0 (via cave RET to 0x26846A). Fallback restores R12=0x25EF44 and JMP @R12 (stock 0x25EF44 RET returns to 0x26846A) for format path (return 0x2687B6), non-FAT32 state, bad signature, null buffer, free=0/0xFFFFFFFF/>maxcluster. Emulator-proven (CaveProbe 15 cases + EndToEndProbe normal FAST / format FALLBACK) on stock block1. Removes only main 0x25E8D6 FAT1 scan (60,989 sectors / ~29.8 MiB / ~1,906 32-sector reads); resident loader 0x8008A66E scan remains (not patchable via normal update; L830 forbidden). FSInfo free count/hint are advisory and may be stale after unclean Windows removal: wrong free-space display/start-of-allocation hint; FAT allocation still scans FAT. If FSInfo is marked unknown (0 or 0xFFFFFFFF) boot falls back to stock scan. Not camera-tested."
+    },
+    {
+      "id": 960,
+      "level": "Experimental",
+      "name": "AQSCALE_ALL16: force A s06 scaling-list builder output ALL 16 (both 6x16 and 2x64 loops, q/base independent)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427852,
+          "orig": [
+            66,
+            57
+          ],
+          "patch": [
+            172,
+            233
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427950,
+          "orig": [
+            0,
+            38
+          ],
+          "patch": [
+            238,
+            134
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428016,
+          "orig": [
+            40,
+            187
+          ],
+          "patch": [
+            198,
+            59
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428104,
+          "orig": [
+            128,
+            207
+          ],
+          "patch": [
+            110,
+            159
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Recovered A s06 builder 0x0108583C writes 6x16 + 2x64 scaling-list bytes. Four 2-byte loads of the computed entry value into R1 are overwritten with LDI:8 #0x10,R1: 0x01085874 (4x4 col0 store at 0x5878), 0x010858D6 (4x4 cols1-15 store at 0x58E0), 0x01085918 (8x8 col0 store at 0x597C via 0x591A path), 0x01085970 (8x8 cols1-63 store at 0x597C loop). Every one of the 96+128 output bytes becomes 0x10 (H.264 Flat_4x4/8x8_16) independent of q (R4) and of base tables 0xE5D9C/0xE5E1C. Emulator-verified on all tested q/base-list combinations. Strongest active-matrix probe: distinct from 933 CAP16 (which still depends on base+q for first entry and below-cap values)."
+    },
+    {
+      "id": 961,
+      "level": "Experimental",
+      "name": "AQSCALE_ALL255: force A s06 scaling-list builder output ALL 255 (both loops, q/base independent)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427852,
+          "orig": [
+            66,
+            57
+          ],
+          "patch": [
+            162,
+            25
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427950,
+          "orig": [
+            0,
+            38
+          ],
+          "patch": [
+            224,
+            118
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428016,
+          "orig": [
+            40,
+            187
+          ],
+          "patch": [
+            200,
+            203
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428104,
+          "orig": [
+            128,
+            207
+          ],
+          "patch": [
+            96,
+            111
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same four entry-value load sites as 936 but LDI:8 #0xFF,R1 (CF F1): all 224 generated scaling-list bytes become 0xFF (max legal H.264 scaling-list value, maximally coarse dequant scale). Independent of q and base tables. Expected direction if active: coarser quantization -> smaller full frames / more tiny skips. Opposite extreme to 936/938."
+    },
+    {
+      "id": 962,
+      "level": "Experimental",
+      "name": "AQSCALE_ALL1: force A s06 scaling-list builder output ALL 1 (both loops, q/base independent)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427852,
+          "orig": [
+            66,
+            57
+          ],
+          "patch": [
+            173,
+            249
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427950,
+          "orig": [
+            0,
+            38
+          ],
+          "patch": [
+            239,
+            150
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428016,
+          "orig": [
+            40,
+            187
+          ],
+          "patch": [
+            199,
+            43
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428104,
+          "orig": [
+            128,
+            207
+          ],
+          "patch": [
+            111,
+            143
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same four sites as 936 but LDI:8 #0x01,R1 (C0 11): all 224 generated scaling-list bytes become 1 (minimum legal H.264 scaling-list value). Independent of q/base tables. Expected direction if active: finest dequant scale -> larger full frames, possible budget pressure/tiny skips."
+    },
+    {
+      "id": 963,
+      "level": "Experimental",
+      "name": "AQDELTA_POS50: force A s06 updater 0x010856A8 return value to +50 (va 0x01085816)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427758,
+          "orig": [
+            3,
+            208
+          ],
+          "patch": [
+            75,
+            96
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Recovered A s06 updater 0x010856A8 epilogue 0x01085816 MOV R9,R4 (8B 94) -> LDI:8 #0x32,R4 (C3 24); 0x5818 EXTSB sign-extends to +50. Large positive delta probe of the rate/quality adaptation path, orthogonal to clamp forcing and slice-header QP. If updater output drives a bounded quality state, expect rapid saturation/drift in full-frame size/bitrate/tiny pattern vs 931 zero and 934 +8."
+    },
+    {
+      "id": 964,
+      "level": "Experimental",
+      "name": "AQDELTA_NEG50: force A s06 updater 0x010856A8 return value to -50 (va 0x01085816)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427758,
+          "orig": [
+            3,
+            208
+          ],
+          "patch": [
+            68,
+            160
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "0x01085816 MOV R9,R4 -> LDI:8 #0xCE,R4 (CC E4); EXTSB sign-extends 0xCE to -50. Large negative delta probe of the rate/quality adaptation path, opposite direction to 939. If active, expect sender to step quality hard toward the opposite extreme."
+    },
+    {
+      "id": 965,
+      "level": "Experimental",
+      "name": "AQSEL1_POS10: force A s06 selector-A return path to +10 (va 0x01085616 delay slot)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427246,
+          "orig": [
+            212,
+            199
+          ],
+          "patch": [
+            159,
+            23
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "All recovered selector-A (0x01085586) paths converge at 0x01085612 EXTSB R7; RET:D; delay slot 0x01085616 MOV R7,R4. Patch to LDI:8 #0x0A,R4 (C0 A4) so selector A returns +10 for every input through the recovered tail. Caveat: entry bytes 0x01085586..0x01085593 unrecovered; an early-return path there would bypass. Orthogonal selector-output extreme (vs 932 zero and 919 selector-B zero)."
+    },
+    {
+      "id": 966,
+      "level": "Experimental",
+      "name": "AQSEL1_NEG10: force A s06 selector-A return path to -10 (va 0x01085612 LDI #0xF6,R4 + 0x01085616 EXTSB R4)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427242,
+          "orig": [
+            198,
+            147
+          ],
+          "patch": [
+            158,
+            112
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427246,
+          "orig": [
+            212,
+            199
+          ],
+          "patch": [
+            200,
+            55
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "All recovered selector-A paths converge at 0x01085612 EXTSB R7; 0x01085614 RET:D; delay 0x01085616 MOV R7,R4. Replace 0x5612 with LDI:8 #0xF6,R4 (CF 64) and 0x5616 with EXTSB R4 (97 84): RET:D executes with delay EXTSB R4, so every path returns 0xFFFFFFF6 (-10 signed) independent of R7. Same missing-prefix caveat as 932/941 (early-return path in unrecovered 0x01085586..0x01085593 would bypass)."
+    },
+    {
+      "id": 967,
+      "level": "Experimental",
+      "name": "AQSEL2_POS10: force A s06 selector-B return path to +10 (va 0x010856A6 delay slot)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427390,
+          "orig": [
+            24,
+            242
+          ],
+          "patch": [
+            83,
+            34
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Selector B 0x01085618 is fully recovered; all paths converge at 0x010856A4 RET:D with delay slot 0x010856A6 MOV R7,R4 (8B 74). Patch to LDI:8 #0x0A,R4 (C0 A4): every selector-B call returns +10 regardless of thresholds/table. Cleaner than 919 entry overwrite (same constant-zero concept, now opposite extreme)."
+    },
+    {
+      "id": 968,
+      "level": "Experimental",
+      "name": "AQSEL2_MAX255: force A s06 selector-B return path to 255 (va 0x010856A6 delay slot)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427390,
+          "orig": [
+            24,
+            242
+          ],
+          "patch": [
+            92,
+            114
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Selector B 0x01085618 all paths converge at 0x010856A4 RET:D; delay slot 0x010856A6 MOV R7,R4. Patch to LDI:8 #0xFF,R4 (CF F4): every call returns unsigned 0xFF (255), the max byte value (selector B has no EXTSB; it originally returns an unsigned LDUB byte). In updater 0x010856A8 the candidate is capped at 10 at 0x57FC-0x5800, so for the recovered updater this is equivalent to 943 +10; it probes any unrecovered/live callers that use selector B without the 10 cap."
+    },
+    {
+      "id": 969,
+      "level": "Experimental",
+      "name": "AQBR_B129_ON: force updater selector-B subpath always taken (va 0x010856D4 BEQ -> NOP)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427436,
+          "orig": [
+            93,
+            213
+          ],
+          "patch": [
+            32,
+            124
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Updater 0x010856A8 at 0x010856D2 CMP #0,R0; 0x010856D4 BEQ 0x010856E8 skips selector B when struct flag s+0x129==0. Patch BEQ (E2 09) -> NOP (9F A0) so selector B is always called on field s+0x6C and its table byte becomes candidate R10 instead of 0. Structural probe of the updater's selector-B input branch, independent of selector/clamp patches. Emulator-verified path activation."
+    },
+    {
+      "id": 970,
+      "level": "Experimental",
+      "name": "AQBR_B12A_ON: force updater ratio-selector subpath always taken (va 0x0108571E BEQ -> NOP)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427510,
+          "orig": [
+            79,
+            97
+          ],
+          "patch": [
+            50,
+            202
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Updater 0x010856A8 at 0x0108571C CMP #0,R0; 0x0108571E BEQ 0x01085736 skips the second selector-B call on helper-ratio R7 when struct flag s+0x12A==0. Patch BEQ (E2 0B) -> NOP (9F A0) so the ratio selector-B path always executes (still gated by its internal max compare). Structural probe of the updater's helper-ratio branch. Emulator-verified path activation."
+    },
+    {
+      "id": 971,
+      "level": "Experimental",
+      "name": "AQSCALE_SLOPEBASE: force builder slope lookup to base row 0 (T1 offset 0x10->0x00, T2 offset 0x40->0x00)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427868,
+          "orig": [
+            79,
+            225
+          ],
+          "patch": [
+            78,
+            225
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428030,
+          "orig": [
+            128,
+            53
+          ],
+          "patch": [
+            132,
+            53
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Instead of forcing outputs, changes which base-table row supplies the slope delta: 0x01085884 LDI:8 #0x10,R13 (C1 0D) -> #0x00,R13 (C0 0D) makes the 4x4 slope read T1[0+col] (base row 0) instead of T1[0x10+col]; 0x01085926 LDI:8 #0x40,R13 (C4 0D) -> #0x00,R13 (C0 0D) makes the 8x8 slope read T2[0+col] (row0 base) instead of T2[0x40+col]. Single logical variable: slope-source row in both loops. Outputs remain q-dependent; emulator shows 224-byte differences vs orig for H.264 default/flat bases. Tests dependence on base-table row layout without assuming output constant."
+    },
+    {
+      "id": 972,
+      "level": "Experimental",
+      "name": "AQSCALE_T1_TO_T2: redirect 4x4 base-table pointer from T1 0xE5E1C to T2 0xE5D9C (3 LDI:32 literals)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427818,
+          "orig": [
+            10,
+            93,
+            174,
+            223,
+            168,
+            162
+          ],
+          "patch": [
+            10,
+            93,
+            174,
+            223,
+            171,
+            34
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427860,
+          "orig": [
+            106,
+            217,
+            177,
+            126,
+            234,
+            27
+          ],
+          "patch": [
+            106,
+            217,
+            177,
+            126,
+            233,
+            155
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427898,
+          "orig": [
+            241,
+            22,
+            3,
+            162,
+            55,
+            222
+          ],
+          "patch": [
+            241,
+            22,
+            3,
+            162,
+            52,
+            94
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Direct base-table address manipulation: the three LDI:32 literals loading T1=0x000E5E1C (at 0x01085852 row base, 0x0108587C inner-loop slope setup, 0x010858A2 inner-loop base) are changed to point at T2=0x000E5D9C (bytes 5E 1C -> 5D 9C at each 6-byte instruction). The 4x4 loop then reads its 32-byte base/slope window from the first 32 bytes of the 2x64 table (still within the contiguous 160B low-memory block, no out-of-block read). Tests whether the 4x4 list generation actually depends on the T1 table address/content if builder is active; synthetic-base emulator shows output changes vs orig. The actual low-memory table bytes remain private to second core and unpatched."
     }
   ]
 }
