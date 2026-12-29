@@ -178,3 +178,41 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   success = free_le4_count>0, final_state==3, normal finalize/moov; then
   minimal NOSKIPALL-FULL-STOP4; (4) FINAL4 last resort only. Artifacts in temp
   `writer-audit/deliver/`.
+
+## Wave-3 finalize/moov audit (writer-audit w3, 2026-12-29)
+
+- `[code]` Normal finalize `0x66290` (state !=4): `0x66DC8` add-edit-list ->
+  `0x6AB42` udta/moov prep -> `0x66E16` add-udta -> `0x66E62` write-moov
+  (`0x7BE12` serializer -> `0x87AD0/0x87B0A` -> `0x6898A` -> `fs_write
+  0x69A38`) -> `0x69DFA/0x69D40` flush residual `0x9D28FC10` buffer ->
+  `0x66EAA` mp4f_close + `0x69562` fs close.
+- `[code]` Moov/udta use the same async FS FIFO as mdat data; `fs_write` waits
+  only while free<=1, and finalize flushes residual then closes FS. No extra
+  drain patch needed for STOP4 if card keeps free>1.
+- `[code]` State3 does **not** drop samples/chunks itself; writer keeps adding
+  samples/chunks while R9=1 (slow/media checks skipped). Stream-end path
+  (`0x6572E`) closes last video chunk at `0x6569A` (`0x65E14`) and audio at
+  `0x657A6` then finalizes (tables complete, best path). Force-stop bit 0x1000
+  path (`0x6558E -> 0x6577E`) preserves state3 and finalizes but skips
+  `0x65E14` end-video-chunk; if a chunk is open, moov may miss trailing
+  chunk/samples or truncate `[unknown until camera]`. Watchdog bit 0x800 sets
+  state4 at `0x65560` -> fatal no moov.
+- `[code]` STOP4 trigger free<=4 leaves 4 slots = 6,815,744 B (~0.82 s at
+  66.5 Mbps if card dead; ~2.87 s with 48 MB/s drain), 3 slots above fs_write
+  free<=1 wait. No additional patch justified; FINAL4 remains unsafe.
+- `[audit]` Parser v2 event labels swapped: **0x800 = watchdog**, **0x1000 =
+  force-stop**; `wprobe_parse_v3.py` in temp `writer-audit/w3/deliver/tools/`
+  corrects labels while keeping numeric fields. Event 0x48 bit 0x40000
+  consumer found: task `0x23FA98` waits mask 0x3F00F7, `0x23FBDA-0x23FBF2`
+  clears and returns code 9 to `0x23FA5C`; downstream stop action `[unknown]`.
+- `[emulator]/[model]` Simulator confirms STOP4 roughly doubles tolerated
+  controller delay vs stock; success grid in temp logs. Expected camera
+  signatures (R1 WPROBE1B): final_state=4,fatal=1,finalize_calls=1 with
+  evt800/evt1000/free_le1/media_fail to classify; final_state=3,normal=1,
+  finalize_calls=1 = normal path entered (verify moov); finalize_calls=0 = never
+  reached finalize. R3 WPROBE1B-STOP4 success: free_le4_count>=1, min_free<=4,
+  free_le1=0, free_le0=0, evt800=0, finalize_calls=1, final_state=3, normal=1,
+  fatal=0 -> normal finalize. If final_state=4 with evt800>0 watchdog beat
+  STOP4; do not FINAL4 blindly.
+- Artifacts: temp `writer-audit/w3/deliver/` (`W3-REPORT.md`, parser v3,
+  fixtures, logs). Repo builds 920/921/923/922 match audit rebuild MD5s.
