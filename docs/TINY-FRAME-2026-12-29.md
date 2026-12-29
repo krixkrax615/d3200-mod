@@ -132,6 +132,31 @@ Read ring from FR `0xC089D3A0` len `0x460` after recording (before power off):
   was causal; optional RC clamp QP1 (`0x148C0CC`/`0x148C0D2`) removes residual
   QP51 from `C7BF8..`.
 
+## NOSKIPALL camera result (decisive, 2026-12-29)
+
+- `[camera]` Flashed `SPSCP2-MB34-NOSKIPALL` (`5c6aface5ef70b8cdf28258d9f9e2a29`).
+- `[camera]` QPR5X ring (`FR 0xC089D3A0` len `0x460`, MD5
+  `cd6b445cb3329c97f1cf58ec67ef7ed0`): magic `QPR5`, total 407, normal 407,
+  skip 0, D 407. Last 16 records (seq 392-407) all: `path=1`, **C7B90 dword
+  = 0** (extras `00000000`), `C7AD8=0x000100fc` (QP 1, no QP51 sentinel),
+  descriptor blocks normal/stable. The raw `CACC8` byte stayed 1 (s03 still
+  sets it) but getter patch id903 made s11 read 0.
+- `[camera]` Clips on full FAT32 card (both unfinalized, no moov):
+  - `108D3200/DSC_1696.MOV`: 13,631,488 B, 33 frames, **4 tiny** at idx
+    22,24,25,29; ~79 Mbps; tiny slice QP **1**.
+  - `108D3200/DSC_1697.MOV`: 139,722,752 B, 403 frames (~16.8 s), **154 tiny
+    (38.2%)** throughout including the last frames; ~66.5 Mbps; tiny slice QP
+    **1** (149/154), rest 129 likely parser/keyframe edge; normal frames QP 1.
+- `[camera]` Conclusion: tiny 65/66-byte slices persist when the s11 skip
+  branch is unreachable, `C7B90=0`, both QP51 writers are forced to QP1, and
+  descriptor QP is 1. **The software skip/QP/descriptor path is exonerated.**
+  Tiny slices are produced by the encoder core/hardware (or an undumped codec
+  path) under rate/bitrate pressure; QP51 was only a sentinel header present
+  when the skip flag had been set, not the cause.
+- `[unknown]` Why a 66.5 Mbps 403-frame clip on the full FAT32 card is
+  unfinalized while B80F16 80.85 Mbps on the old card finalized; relates to
+  W3 writer/finalization workstream.
+
 ## Related evidence
 
 - Probe artifacts (temp, not in git): `qpr4_work.bin`, `qpr4g_work.bin`,

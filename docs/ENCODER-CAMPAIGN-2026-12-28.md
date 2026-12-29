@@ -207,9 +207,15 @@ the safe recording card (finalizes up to ~64 Mbps). Theoretical fixes if revisit
   default template at `0x1488AAC0` also writes QP51. QPR5G ring shows
   `C7B90=1`, `CACC8=1/2`, `C7AD8=0x3300fc` on some normal-path frames.
 - `[code]` No readable code builds the 65-byte slice; FR only parses/copies
-  encoder-returned NALs. Decisive build `SPSCP2-MB34-NOSKIPALL` (ids
-  170/186/188/900/901/902/903, MD5 `5c6aface5ef70b8cdf28258d9f9e2a29`) is
-  ready to test; see `docs/TINY-FRAME-2026-12-29.md`.
+  encoder-returned NALs.
+- `[camera]` `SPSCP2-MB34-NOSKIPALL` (ids 170/186/188/900/901/902/903, MD5
+  `5c6aface5ef70b8cdf28258d9f9e2a29`) was flashed: QPR5X ring total 407,
+  normal 407, skip 0, last 16 records all `C7B90=0`, descriptor QP 1, no
+  QP51; yet clips `108D3200/DSC_1696.MOV` (33 frames, 4 tiny) and
+  `DSC_1697.MOV` (403 frames, 154 tiny, ~66.5 Mbps) still had tiny 65/66-byte
+  slices, now with slice QP **1**. This exonerates the software skip/QP/
+  descriptor path; tiny slices are encoder-core/hardware output under rate
+  pressure. See `docs/TINY-FRAME-2026-12-29.md`.
 
 ### 7.4 High-bitrate auto-stop / finalization
 - `[camera]` High-bitrate clips (>~85-90 Mbps) auto-stop silently after
