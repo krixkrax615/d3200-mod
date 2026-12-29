@@ -489,6 +489,29 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Artifacts temp `wave6_crypto/` (`REPORT-wave6-crypto.md`, anchor/tail/loop
   bins/asm, K files, emulator logs).
 
+## Wave-7 reverse-mask solve: more A s06 code recovered (2026-12-29)
+
+- `[inference high/medium]` Generalized reverse-mask solve: B s16 is a sorted
+  32-bit pointer table `00 0E HH LL` across several 0xE8xx pages (31-entry run
+  0xE817E..0xE86AE strictly increasing/even). Recovered A s06
+  `0x01085518..0x01085593` (124 B, 56 ins, 0 DW/UNK, MD5
+  `fc691f25dc261352911902e6b46f4211`): struct-field stores from FP args
+  (+0x104/+0x108/+0x110/+0xD0/+0xA8/+0xB8/+0x118), conditionals, in-place
+  byte-array transform loop at R9+0x74, then epilogue/selector tail. New K
+  extension cum `0x1BDA8..0x1BE24` (124 B; 100 new bytes).
+- Ambiguities documented: helper entry 0x000E59A0..E59BC even (chosen E59A0),
+  CALL:D delay slot C035 LDI #3,R5 vs C037/C031/C033/C04D, loop bound #8 vs
+  #9/#10; near-tie blocks 0x5538/5544/5540/5578; tentative predecessor
+  0x01085514 medium-low confidence. No direct quantizer/Qstep logic in the
+  recovered 124 B (encoder-core struct/table setup + per-entry transform call).
+- Other gap scans (B s15 tail/early B s16 under zero/16-bit/pointer sparse
+  models) negative; remaining unknown A s06 prefix 21,784 B (+1,192 suffix and
+  B s15/B s16 remainders). Highest-value next: dump B s16
+  `0x0108A390..0x0108A3EB` (88 B) or low table `0x000E59A0..0x000E59C0` to pin
+  ambiguities; definitive is runtime dump A s06 `0x01080000..0x01085517`.
+- Artifacts temp `wave7_crypto/` (`REPORT-wave7-crypto.md`, recovered
+  bin/asm, B s16 pointer table, K_ext, solvers, confidence report).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
