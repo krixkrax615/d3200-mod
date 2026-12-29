@@ -148652,6 +148652,26 @@
       ],
       "blocked": null,
       "notes": "Wave15-dec3 temp-only PDEC playback diagnostic probe. Telemetry at FR 0x9D1A0800 len 0x700: header magic PDEC, attempt/event ring, per-attempt records, 32 counters. Hooks: 0x6F4CE entry, 0x6F97E (0x6F858 rc), 0x6FAB0 (0x6F986 rc), 0x6FDC8 (0x6FAB8 rc+mode), 0x6FE38 (0x6FDFA result), 0x6F5C8 (0x6F4CE rc), and all 22 LDI:32 #0x9D29096C,R12 exit writer sites. Cave 0x55F000 len 7430 B in FF gap avoiding 0x55C000/0x55D000/0x55E000 caves; restore-original replay, no branch/register/flag semantic change. Emulator-validated; not camera-tested."
+    },
+    {
+      "id": 9210,
+      "level": "Experimental",
+      "name": "DECW124: allow 124-MB width in playback codec variant-B SPS parser (VA 0x01084784 #0x78->#0x7C; file 0x875BD 0x19->0x59, plaintext C7 81->C7 C1)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 554429,
+          "orig": [
+            25
+          ],
+          "patch": [
+            89
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "file_offset 0x875BD (554429 decimal) in block1. Plaintext at codec variant-B s15 VA 0x01084784 was C7 81 (LDI:8 #0x78,R1); patched C7 C1 (LDI:8 #0x7C,R1). Ciphertext byte XOR delta 0x40. Raises SPS parser fatal width limit from width_mbs_minus1<120 to <124, allowing 1984x1080 (pic_width_in_mbs_minus1=123). Height check 0x010847B6 0x44 (68) already accepts pic_height_in_map_units_minus1=67; level check 0x01084136 0x28 is warning-only code 0x1203. Build with base ids 8,24,40,53,54,56,57,58,59,60,61,68,70,90,93,96,100,101,102,103,104,105,106,108,109,120,121,122,147,170,186,188,901,902,903,929,928,107,9200 plus 9210. Does not touch variant-A/recording code."
     }
   ]
 }

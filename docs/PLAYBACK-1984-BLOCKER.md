@@ -345,3 +345,31 @@ Sources: two read-only playback agents (2026-12-29); existing docs
   removal): `UsbRead.exe dump <outdir> 9D1A0800 700`; parser temp
   wave15_dec3/pdec_parse.py; USB fallback pdec_usb_read.py. Stock exit word
   0x9D29096C visible but logger 0x197C28 is empty stub.
+
+## Wave-15 DEC1: CRITICAL correction — playback uses variant B; decoder width guard found (id9210 DECW124)
+
+- `[code]/[emulator]` **Correction: playback loads codec variant B (`0xD31EC`,
+  s10-s17), not variant A.** Playback branch sets `[R14-0x10]=1`, and the
+  `CALL:D` delay slot at `0x6A094` loads it into `R4` before `0x88D7E`,
+  overriding `0x88CBC`'s `R4=0`. Recording uses variant A (`0xD31A4`, s01-s09).
+  Confirmed by FR emulator TraceVariant/TraceEntry2/RunVariantB. Earlier
+  docs claiming playback uses variant A only were wrong.
+- `[code]` Concrete decoder guard in variant-B s15 prefix VA
+  `0x0108405E..0x01084C84` (H.264 SPS parser): at `0x01084784`
+  `C7 81 LDI:8 #0x78,R1` compares `pic_width_in_mbs_minus1` against 120 MB;
+  values >=120 store fatal error 0x215 and reject SPS activation. Level check
+  `0x01084134` (#0x28=40) is warning-only 0x1203; height check `0x010847B6`
+  (#0x44=68) accepts 1080p. Explains 124-MB 1984 clips failing before decode.
+- `[code]/[emulator]` **id9210 DECW124**: single ciphertext byte at block-1
+  file offset `0x875BD` `0x19->0x59` (plaintext `C7 81 -> C7 C1`, #0x78->#0x7C
+  = 124). Emulator R1=0x78 base vs 0x7C patched.
+- `[code]/[emulator]/[camera pending]` Repo builds (verify+preflight OK):
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-GOP5M-DECW124` image MD5
+    `acbc508c5647eb1e23283077c41e652b`, recovery
+    `c1721b1e77c8cc34c44071d83d29ce1f` (matches agent temp build; staged).
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-GOP5M-PDEC-DECW124` (with
+    PDEC id9204 diagnostic) image `33dda91ebe8324969ee74a92e7dc8d2c`,
+    recovery `af0eae94609dbac9b2f3dcb760352154`.
+- Next camera test: flash `acbc508c...`, play DSC_9001 L50 (High@5.0 124 MB)
+  first; if it plays, test L42, L41, X124, B50; D0 coded1920-in-1984 remains
+  a geometry-mismatch caveat.
