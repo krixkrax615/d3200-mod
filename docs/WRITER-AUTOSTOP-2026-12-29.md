@@ -418,3 +418,32 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   NOSKIPALL-FULL-FS3, B80F16-FS3) and verify; keep investigating Ribery error
   root cause (Wave 12) to avoid early auto-stops at high bitrate; combine FS3
   with playback fixes later.
+
+## Wave-11 FS0C / WPROBE3 finalize trace + production FS3/FS0C builds
+
+- `[code]` Normal finalize 0x66290 has silent failure points: 0x66DC8 edit
+  list (-1), [base+0x30]==0 (-1, no log), 0x66E16 add-udta (-1), 0x66E62 ->
+  0x7BE12 write moov (-1), 0x69D40 flush (-1); logs go to no-op logger.
+  WPROBE1B final_state=0/normal=1 is captured only at entry to 0x66290; caller
+  0x657C0-0x657C4 stores state4 after nonzero return (after snapshot).
+- `[code]` Force-stop skips 0x65E14 end-video-chunk at 0x6569A, so
+  mp4f_end_current_chunk (0x66CC4 -> 0x79768) and [base+0xC] accounting not
+  performed for open chunk; at finalize desc=R14-0x33C valid, desc[0]>0 &&
+  desc[8]!=1 identifies open chunk.
+- `[code]/[emulator]` **FS0C id937** hooks 0x65792 (after wait 0x20000, before
+  0x69DEE), guards state!=4 && desc[0]!=0 && desc[8]!=1, calls 0x65E14(desc)
+  with desc=R14-0x33C, sets state4 if rc!=0, replays 0x69DEE, resumes 0x6579A;
+  cave 198 B at 0x55BF00. **WPROBE3 id936** finalize-step telemetry at FR
+  0xC089D4A0 len 0x100 (work+0x1CA0, reset per recording) records step RCs
+  (66DC8/6AB42/66E16/66E62/7BE12/69D40/66290), wait result, state/desc/FC,
+  chunk-close count, mp4f write calls/bytes; emulator 18 checks pass.
+- Production FS3+FS0C builds (standard base; verify/preflight OK):
+  - `SPSCP2-MB34-NOSKIPALL-FULL-FS3-FS0C` MD5 `8f6e960957ad39810ec4f2b7e60699f6`
+    (recovery `81ee30ea96e1a868a1f0dfba3c4e6737`)
+  - `SPSCP2-MB34-B80F16-FS3-FS0C` MD5 `f97a30cdbec4c8b052f4ff1c73b95841`
+    (recovery `b69f95c988dbb239b8c7c724a140080d`)
+  - `SPSCP2-MB34-WPROBE3-FS0` MD5 `c3780054b337dbdc8525ae231d6367b7`
+    (recovery `fcae5b98564cc050cbb234b8af4fbaa8`)
+- Note: FS3 id928 validated (auto-stop clips finalize moov); FS3+FS0C intended
+  to also close the open video chunk before moov for trailing-frame completeness.
+  FS0C alone targets FS0 path; WPROBE3-FS0 only needed for RC diagnosis.
