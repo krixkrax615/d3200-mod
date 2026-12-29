@@ -481,3 +481,31 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
 - `[code]` Built `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3C` (NQ base + id942; matches
   Wave12 FS3C image MD5): `c22b5fc5e6712a04e1dfee41725a21db`, recovery
   `fef855bd859b64b28794bf902b8e9296`, verify+preflight OK; staged on card.
+
+## Wave-13 FS3C freeze root cause + FS3C2 (id943) corrected build
+
+- `[code]/[emulator]` **id942 freeze root cause**:
+  - Finalize hook `0x6577E` passed `R4=[R14-0x32C]` = `desc+0x10` ring token to
+    `0x65E14`, but stock's only call site passes `R4=R10=R14-0x33C` (real
+    descriptor). Real `0x65E14` with a realistic token loops at
+    `0x65E5A..0x65E70` and runs away; `0x66CC4` gets token[0x14]=0 instead of
+    desc[0x14]. With token 0 the close is silently skipped.
+  - Latch `0xC089D7F0` = codec work+`0x1FF0` is inside the codec-addressable
+    8 KiB shared work window (`0x82000000..0x82001FFF`), overlaps WPROBE2
+    telemetry and QPR5X extras; unsafe.
+  - Hook mechanics/cave/state patch otherwise sound. `0x64A00/0x654EC` are writer
+    paths, not boot; true boot freeze not explained from id942 logic `[unknown]`.
+    Most likely freeze: record-start/per-frame codec-work corruption and/or hard
+    hang at finalize from bad `0x65E14` pointer `[inference]`.
+- `[code]/[emulator]` **FS3C2 id943** (replaces 927/928/937/941/942; do not
+  combine): `0x65596 C0 40->C0 30` (FS3 state), single hook `0x65792` calling
+  real `0x65E14(R4=desc=R14-0x33C)` if `state!=4 && desc[0]!=0 && desc[8]!=1`,
+  on rc!=0 sets WS=4, replays `0x69DEE`, resumes `0x6579A`; cave 198 B at
+  `0x55E000` (file `0x51E000`, MD5 `e60ba277e0eea0e915588b8d5c10455e`).
+  Telemetry FR-only scratch `0x9D1A1000` len 0x28 magic F3C2 (parser
+  temp wave13/w13_telemetry_parse.py); emulator all pass.
+- `[code]/[emulator]` Repo build
+  `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3C2` (NQ base + 943): image MD5
+  `80ae3566a0b2db547f2e128ff24053a9`, recovery
+  `dd2f518c9637233a65be82b6f582a1a0`, verify+preflight OK. Broken FS3C id942
+  marked DEPRECATED and removed from verify build list.
