@@ -398,3 +398,34 @@ Sources: two read-only playback agents (2026-12-29); existing docs
 - Next: Wave15-DEC1b tracing variant-B decoder activation/output/status and
   geometry checks; camera stock control on known-good build without id107
   remains pending.
+
+## Wave-15 DEC1b: variant-B SPS parser full emulation + downstream exit3 analysis
+
+- `[code]/[emulator]` PDEC-DECW124 image 33dda91ebe8324969ee74a92e7dc8d2c
+  verified: decrypted diff vs PDEC-only 630d0418 is exactly block-1 offset
+  0x875BD 0x19->0x59 (+ CRC bytes); decrypted s15 prefix VA 0x01084784 =
+  C7 C1 AA 10 = LDI:8 #0x7C,R1 ; CMP R1,R0 (base C7 81 = #0x78).
+- `[emulator]` Real variant-B SPS parser with actual SPS RBSPs: BASE rejects
+  L50/L42/L41/X124/B50 with fatal 0x0215, ret FFFFFFFF, no activation; D0/C0
+  pass. DECW124: all six + C0 ret 0, no fatal, only warning 0x1203/0x1207
+  (non-fatal); activation flag 1, fields match ffmpeg; VUI parsed bit-exactly.
+- `[code]` SPS activation writes no HW registers (RAM copies E4040/E9D42); no
+  FR-register 0x500149xx or geometry/MaxFS checks in decrypted B beyond SPS
+  parser; downstream checks would be in 22,932 B unknown s15 tail/s16/s17 or
+  hardware. Decrypted B s11 codec work rings alias 0x82000000+off: request
+  +0x000, command ring +0x800/0x8C0, result +0xC00, result rings +0x1380/0x1400,
+  status +0x1C80/+0x1C84 (cleared 0x148760A..0x1487630).
+- `[camera]` PDEC exit3 site20 at 0x7242C (decode_disp retry over) does not
+  distinguish no-submit vs codec-no-result vs PTS drop. D0 passed parser on
+  BASE and DECW124, so its camera failure is downstream/non-width; remaining
+  hypotheses: H1 downstream/hardware 124-MB cap, H2 FR 1984 geometry/pool/GOP5M
+  issue, H3 12f/2-chunk submission issue, H4 PTS mismatch, H5 unknown tail.
+- `[code]/[emulator]` Repo build
+  `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-BOTH-GOP5M-DECW124` (known-good base +
+  107+9107+9200+9210): image MD5 `49740dfe24f5ef998e64058130f2ac99`,
+  recovery `4ee44ea04df675914a4171e05fea9fd6`, verify+preflight OK.
+- Proposed controls: known-good `099f992e...` (no id107) with C0 stock + D1
+  (1920 tkhd 12f/2chunk); BOTH-GOP5M-DECW124 with C0/D1/D0 and
+  L50-1920-tkhd twin 31dfff92a48b7a49c3f5b17101099114 / E50 newcard
+  39db54b0518160da7afaa32f16aea2a4; PDEC2 hook spec temp
+  wave15_dec1b/W15-DEC1b-REPORT.md.
