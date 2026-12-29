@@ -128,6 +128,52 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
   `REPORT-w7-quant-decrypt.md`, `b_s10..b_s15_prefix.asm`, `a_s05_plain.bin`,
   `a_s06_tail_va01085594.asm`, patch JSONs 910-914, runtime dump).
 
+## Wave-2 deeper analysis of recovered A s06 / B s15 (W8 agent)
+
+- `[code]` Corrected A s06 entries: `0x01085586`/`0x01085618` = 11-way threshold
+  selectors returning table bytes; `0x010856A8` (not `0x010856A6`, which is a
+  delay slot) = struct-based rate/parameter updater calling both selectors and
+  low helper `0x000E5A42`; `0x01085822` = `clamp(R4+R5,1,51)`;
+  `0x0108583C` fills a 6x16 and 2x64 byte table from scalar R4 (likely
+  scaling-list/quant-matrix builder `[inference]`). No 0x010D/0x010E/0x0104
+  literals in recovered tail; references low-memory `0x000E5A42/5D92/5D9C/5E1C`.
+- `[emulator]` Existing id911 FORCE40 had a gap: only forces 40 when
+  `R4+R5 <= 51`; sums >51 still return 51. New V2 patches overwrite the clamp
+  entry to force 40/51/20 for all inputs.
+- `[code]` B s15 prefix = command/register/interrupt glue writing encoder bank
+  `0x010E40A0/A4/A8/B4`, `0x010E4020/30`, `0x010E49xx`; command parser at
+  `0x010D0000`; dispatcher `0x010810D2`, command push `0x010812A8` copies
+  caller words to `0x010D4A40`/`0x010D4AC0` and rings `0x010D4010` with
+  `0x100`/`0x8000`. No 0x01040000 refs, no QP clamp/quantizer arithmetic;
+  payload quantizer (variant B) must be in unrecovered B s15 tail/B s16 or
+  second-core low helpers `[unknown]`.
+- `[computed]` Offline decryption could not extend beyond K[0:0x16890] + 1 KB
+  B s17 zero region: A/B same-VA sharing hypotheses false, remaining D regions
+  dense code XOR code (entropy ~7.76). Need runtime read/dump for remaining
+  ~48 KB.
+- `[code]` Runtime `0x01040000` dump: `0x4A3..0x4B6` is the 20-byte driver-A
+  QP->scale table `[1,1,2,2,3,3,4,5,6,8,10,13,16,20,25,32,40,51,64,81]`
+  (same as C745C+0x1C; camera-negative driver-A path). Candidate rate/threshold
+  ladders at `0x4E0..0x5DC` not referenced by recovered A s06 tail.
+- New repo patches/builds (SPSCP2-MB34 base, verify + preflight OK):
+  - **915 AQCLAMP_FORCE40_V2** MD5 `c26299e091bec1657d367c653622d89c`
+    (recovery `4ce6ec9144ad0daf4bac7d5212fa08a1`)
+  - **916 AQCLAMP_FORCE51_V2** MD5 `c99da99af4d97e2d1bd3c73d75e63c10`
+    (recovery `365ee69f69c0ac337d59d1125bfb64be`)
+  - **917 AQSCALE_CAP64** MD5 `123436dae575b96c1fe0c12a80a828a6`
+    (recovery `bbdd2e192642af9bb399c12e4d824264`)
+  - **918 AQCLAMP_FORCE20_V2** MD5 `5dbf1a3f21d02f4c383a706b1894e273`
+    (recovery `50d0cca4e8fcc1d246e262f729ef7843`)
+  - **919 AQSEL2_ZERO** MD5 `59096d78dacd4f6019bac4a36ac1d9dc`
+    (recovery `a68e520bc788c99fb50311e05fc98ad6`)
+- Note: agent temp MB34 images used a smaller base-ID subset; repo builds above
+  use the standard SPSCP2-MB34 base used by all camera-tested builds.
+- Recommended camera order: **COREVIS (QPR6 id904)** first to see if
+  `0x01080000` is readable live; then **AQCLAMP_FORCE51_V2 (916)** (sharp size
+  drop expected if clamp is active payload QP), **FORCE40_V2 (915)**,
+  **AQSCALE_CAP64 (917)**, **AQSEL2_ZERO (919)**, **FORCE20_V2 (918)** only
+  after positive direction confirmation.
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,

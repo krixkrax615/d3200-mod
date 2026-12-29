@@ -111243,6 +111243,196 @@
           "name": "cave"
         }
       ]
+    },
+    {
+      "id": 915,
+      "level": "Experimental",
+      "name": "AQCLAMP_FORCE40_V2: A s06 clamp always returns 40 via entry overwrite (va 0x01085822/24)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427770,
+          "orig": [
+            209,
+            0
+          ],
+          "patch": [
+            152,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Recovered A s06 tail 0x01085822 computes R6=R4+R5 then clamps R6 to [1,51]. Patch replaces MOV R4,R6 at entry with LDI:8 #0x28 (40),R6 and NOPs ADD R5,R6. R6 is then 40; original CMP #0x33 path sees 40<=51, falls to CMP #1/BGE and returns 40 for ALL callers/inputs (unlike 911, which only forces 40 on the R6<=51 path; >51 still returns 51). Stronger test whether this A s06 clamp feeds payload QP. Patch bytes are ciphertext (orig=stock ciphertext, patch=C_old xor P_old xor P_new); decoded block1 section offset 0x686FA/0x686FC."
+    },
+    {
+      "id": 916,
+      "level": "Experimental",
+      "name": "AQCLAMP_FORCE51_V2: A s06 clamp always returns 51 via entry overwrite (va 0x01085822/24)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427770,
+          "orig": [
+            209,
+            0
+          ],
+          "patch": [
+            153,
+            112
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same entry overwrite trick as 915 but loads R6=0x33 (51) so 0x01085822 always returns 51 regardless of R4/R5. If the recovered clamp is in the active payload QP path, 51 is the coarsest legal value and full-frame sizes must fall sharply; no change rules out this clamp as active payload quantizer control. Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
+    },
+    {
+      "id": 917,
+      "level": "Experimental",
+      "name": "AQSCALE_CAP64: cap A s06 scaling-list/matrix builder outputs at 64 instead of 255 (va 0x010858C6/CC/5960/66)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427934,
+          "orig": [
+            171,
+            225
+          ],
+          "patch": [
+            160,
+            17
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427940,
+          "orig": [
+            249,
+            152
+          ],
+          "patch": [
+            242,
+            104
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428088,
+          "orig": [
+            103,
+            224
+          ],
+          "patch": [
+            108,
+            16
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 428094,
+          "orig": [
+            133,
+            224
+          ],
+          "patch": [
+            142,
+            16
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "A s06 tail function 0x0108583C fills a 6x16 byte table at R5 and a 2x64 byte table at R6 from scalar R4 (likely H.264 scaling-list/quant-matrix builder; 6x16+2x64 exact dimensions). Each loop upper-clamps generated inner values to 0xFF (compare constant at 0x58C6/0x5960 and cap load at 0x58CC/0x5966). Patch changes both constants in both loops to 0x40 (64), upper-capping generated entries at 64 instead of 255 (the separate initial-entry cap of 16 is unchanged). Independent of clamp: if 0x0108583C is on active payload quantizer path, matrix values/bitrate should change; else no effect. Ciphertext patch; decoded block1 offsets 0x6879E/0x687A4/0x68838/0x6883E."
+    },
+    {
+      "id": 918,
+      "level": "Experimental",
+      "name": "AQCLAMP_FORCE20_V2: A s06 clamp always returns 20 via entry overwrite (va 0x01085822/24)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427770,
+          "orig": [
+            209,
+            0
+          ],
+          "patch": [
+            155,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 427772,
+          "orig": [
+            51,
+            85
+          ],
+          "patch": [
+            10,
+            163
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "Same as 915 but forces R6=0x14 (20), a fine-quantizer value. Use only after FORCE40/FORCE51 if direction needs confirmation; if the clamp is active payload QP, forcing 20 should increase full-frame size relative to FORCE40/51 (risk of larger frames/recording stress). Ciphertext patch; decoded block1 offsets 0x686FA/0x686FC."
+    },
+    {
+      "id": 919,
+      "level": "Experimental",
+      "name": "AQSEL2_ZERO: force A s06 second selector 0x01085618 to return 0 (va 0x01085618)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 427248,
+          "orig": [
+            140,
+            210,
+            80,
+            40,
+            167,
+            62
+          ],
+          "patch": [
+            141,
+            155,
+            207,
+            88,
+            146,
+            154
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "A s06 tail 0x01085618 is a fully recovered 11-way unsigned threshold selector returning a table byte from R6. Entry bytes are known (C1 4D...). Patch replaces its first 6 bytes with LDI:8 #0,R4; RET:D; NOP, so every call returns 0 (signed/unsigned byte 0). This tests whether selector 2 output drives rate/quantizer adaptation in the caller 0x010856A8 or elsewhere. If dead/unrelated, no bitrate change; if active, rate-control/bitrate should shift or become unstable. Ciphertext patch; decoded block1 offset 0x684F0."
     }
   ]
 }
