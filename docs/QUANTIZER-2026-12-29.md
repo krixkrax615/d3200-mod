@@ -549,3 +549,25 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
 `qpr2_map_clean.txt`.
+
+## Wave-15 DEC2: conflict-free A s06 runtime dump probe A6DUMP (id982, temp)
+
+- `[code]` Variant A missing gap confirmed: 24,208 B section range (21,784 B
+  s06 prefix + 1,192 B suffix + 208 B s07 + 1,024 B s08); exact unknown 23,957 B
+  after 251 Wave-8 exact positions and inferred 134 B anchor. Offline recovery
+  blocked; runtime dump required.
+- `[code]` Existing COREQ1 id905 / COREQX id980 cover the missing range but
+  write work+0x1BA4..0x1FFF, overlapping WPROBE2 id929 (0x1C90..0x1FFF) and
+  QPR5X id900 (0x1BA0..0x1FFF). No COREQ dump exists in evidence/usb.
+- `[code]/[emulator]` New conflict-free temp probe A6DUMP id982: codec hook
+  0x014891DA -> 0x82A8161C (388 B, work scratch +0x300..0x3FF, 192 B chunks);
+  FR hook 0x65382 -> 0x55CD38 (202 B, relay to FR 0x9D1A0000); avoids
+  work+0x1BA0..0x1FFF. Emulator 42 checks, 0 fails, 134-chunk transfer.
+- `[code]/[emulator]` Built temp image (known-good base 099f992e... ids
+  8..147 + 170,186,188,901,902,903,928,929 + 982):
+  `D3200_0104_mod-SPSCP2-MB34-A6DUMP.bin` MD5
+  `8c25e3d12f2b847879923e9e8cfcfb53`, recovery
+  `79b39126fe48c2e3befcb679daad269a`; verify/preflight-equivalent OK.
+- Kit in temp wave15_dec2: a6dump_usb.py prime/dump, a6dump_extract.py,
+  coreqx_decrypt.py; success anchors A s06 prologue 0x5244=8e078ff017810f25,
+  tail start 0x5594=fe0ac24d0050aa04, 124 B and 251 mask positions match.
