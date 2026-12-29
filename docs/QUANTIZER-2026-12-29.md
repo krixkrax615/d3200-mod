@@ -453,6 +453,42 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Artifacts temp `wave6_quant_low/` (`REPORT-wave6-lowmem-quant.md`,
   sim_tables_out.txt, provisional_patch_specs.txt, patch_973..977).
 
+## Wave-6 offline cryptanalysis recoveries (2026-12-29)
+
+- `[inference high]` Recovered A s06 tail-end crib 24 B at VA
+  `0x0108557C..0x01085593`: `9F90 0781 8D0F A309 9720 C14D 0050 AA04 FE1F
+  C20D 0050 AA04` (standard epilogue + selector-A entry; branch to 0x010855CC
+  validates).
+- `[inference high]` B s16 last 24 B at offsets 0x23D4..0x23EB are six BE32
+  low-memory pointers: `0x000E867A, 0x000E8688, 0x000E8690, 0x000E8698,
+  0x000E86A0, 0x000E86AE`.
+- New 24 keystream bytes `K[0x1BE0C..0x1BE24] =
+  3688ba07c6fd5e21189fbf86a1f061c4ceafbe88ec8ef9c4`; contiguous
+  `K[0x1BE0C..0x1C224]` = 1,048 B (`K_1BE0C_1C224.bin`).
+- `[inference]` Anchor A s06 `0x01085244..0x010852C9` refined (134 B): copy
+  loop from low table 0x000E5D74 into FP-0x48, 4-iteration array loop over
+  R9+{0,0x38,0x74,0xC8}, post-loop square/MUL, call 0x000E59E6; emulator proof
+  corrected prefix reaches 0x010852C2 in 170 steps (prior prologue-only loops
+  forever). Even bytes strong; odd bytes provisional.
+- `[inference]` Reverse-mask structural breakthrough on B s16 tail: records are
+  4-byte low-memory pointers `00 0E 86 XX`, so overlaid A code has fixed bytes
+  at VA mod 4 = 0,1,2 and only one hidden odd byte per 4-byte block; decodes a
+  coherent A loop at 0x0108555C..0x0108557B calling helper 0x000E59XX (low
+  byte/delay register unresolved, medium confidence).
+- B s17 refinement: nonzero words are four sparse BE32 pointers at offsets
+  0x3B0 (`0x000E1ACC`), 0x3B8 (`0x000E1A52`), 0x3BC (`0x000E09CE`), 0x3FC
+  (`0x000E0000`).
+- Cipher/limits: 92,304 B K entropy 7.99794, chi2 264.4, all 32-bit words
+  distinct, no block repeats, no structure; no FW-observable generator/decrypt
+  path; downloader verbatim, bridge write-only. Offline extension still
+  unsupported beyond structural cribs.
+- Next offline step: finish pointer-table reverse-mask constraint solve over
+  VA 0x0108553C..0x01085593 (one pointer-low byte per 4-byte block, monotone
+  sequence, FR register/dataflow constraints). Definitive step remains runtime
+  dump of A s06 `0x01080000..0x01085593` (COREQ1/COREQP).
+- Artifacts temp `wave6_crypto/` (`REPORT-wave6-crypto.md`, anchor/tail/loop
+  bins/asm, K files, emulator logs).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
