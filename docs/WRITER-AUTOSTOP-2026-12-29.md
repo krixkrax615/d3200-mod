@@ -477,7 +477,7 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
 - `[inference]` 132 frames = multiple of 6 (chunk boundary); finalized clip was
   already at a closed chunk. Wave11 FS0C hook at 0x65792 did not close the open
   chunk for the 142-frame clip; Wave12 latch-based FS3C (id942) closes via
-  hooks 0x64A00/0x65616/0x656B8/0x6577E + cave at 0x55E000.
+  hooks 0x64A00/0x65616/0x656B8/0x6577E + cave at file 0x51E000.
 - `[code]` Built `SPSCP2-MB34-NOSKIPALL-NOQPR-FS3C` (NQ base + id942; matches
   Wave12 FS3C image MD5): `c22b5fc5e6712a04e1dfee41725a21db`, recovery
   `fef855bd859b64b28794bf902b8e9296`, verify+preflight OK; staged on card.
