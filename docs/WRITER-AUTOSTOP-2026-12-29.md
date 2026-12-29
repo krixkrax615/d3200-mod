@@ -97,3 +97,51 @@ baseline (80.85 Mbps, 8.38 s finalized):
   failures are bitrate/recorder-buffer/codec ceiling.
 Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
 (flash-free swap), to compare finalization of ~66.5 Mbps streams.
+
+## WPROBE1 telemetry + mitigation builds (Wave 1, 2026-12-29)
+
+- `[code]` State byte `[0x9D28A538+0x1C]`; secondary video/file struct
+  `0x9D28A648`. Slow-media path (`0x6DD9A` free slots; `0x660E0 CMP #2,R4`)
+  logs slow-media, calls `0x61FB0` -> `0x5F60A` -> `0x73936` -> `0x23F956`
+  -> sets event `0x48` bit `0x40000`; callers set **state 3**
+  (`0x6564C/0x656F4/0x6571A`). Media-size shortage `0x6614C` checks
+  used/vacant fields and mode thresholds at `0x9D28A648+0x10/+0x14/+0x18`
+  and audio flag `0x9D28A664`.
+- `[code]` **State 3 is not inherently fatal**: if stream end
+  (`frame_struct+8==1`) arrives at `0x6572E`, or event `0x37` bit `0x1000`
+  arrives at `0x65586` while state != 0, control reaches `0x66290`; state 3
+  !=4 takes normal finalize (`0x66DC8/0x6AB42/0x66E16/0x66E62`) and can write
+  moov.
+- `[code]` **State 4 is fatal**: `0x662A4 CMP #4,R0`; equal -> logs
+  `file close (on fatal error)`, calls `0x66EAA` + `0x69562`, skips moov.
+  Writers: add-sample/end-chunk/audio/fixed-atom failures, force-stop bit
+  `0x800`; watchdog bit `0x1000` writes 4 only when state was 0.
+- `[code]` Why NOSKIPALL differs from B80/B100: B80F16 adds only 169/182,
+  B100F16 only 184; NOSKIPALL adds 170/186/188/901/902/903 (all-normal submit,
+  CACC8 getter always 0, etc.) — timing/queue-path changes, so lower average
+  bitrate does not rule out pool exhaustion/watchdog/fatal path. Old card
+  97% full (955 MB free) confounds media-size shortage; new card slow boot.
+- `[code]/[emulator]` New probe **WPROBE1 (id920)**: cave at `0x55C000`
+  (682 B, FF gap), 6 hooks (`0x660D6`, `0x65714`, `0x66290`, `0x64ECC`,
+  `0x65548`, `0x61FB0`), telemetry at FR `0xC089D3A0` len `0xC8`: free-slot
+  min/last, slow-pool count, media-check return + used/vacant + secondary
+  mode/audio fields, event-0x37 0x800/0x1000 bits, event-0x48 0x61FB0 count,
+  finalize call count/state/fatal-vs-normal counters, stop flags/fields;
+  emulator all six hook paths pass. Parser `wprobe_parse.py` in temp.
+- `[code]` Mitigations: **STOP4 id921** `0x660E0 A8 24 -> A8 44` (CMP #2 ->
+  #4, trigger at >=4 occupied/leaves 4 slots); **STOP3 id923** -> `A8 34`;
+  **FINAL4 id922** `0x662A6 E3 16 -> E0 16` (non-delayed BRA 0x662D4;
+  W3's earlier `F0 16` was BRA:D with bad delay slot). FINAL4 higher risk
+  (state 4 may have incomplete tables/blocked FS); use only after telemetry.
+- Built/verified in repo (verify/preflight OK; patch DB ids 920-923):
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE1` MD5 `82764f7f3bd424fd04953f29e5a9548e`,
+    recovery `6882e948a00f9dd420c14bd639af8cdb`
+  - `SPSCP2-MB34-NOSKIPALL-WPROBE1-STOP4` MD5
+    `e4316c3426bb15141ea80fc92afbf215`, recovery
+    `d700bbb5440de940ae116905879816c5`
+  - `SPSCP2-MB34-NOSKIPALL-STOP4` MD5 `0ea12f62b519c3cc94b3fe51a15c9c44`,
+    recovery `4b2c5efce7bd0010f9b1e845fbd30086`
+- Recommended next camera run: flash `NOSKIPALL-WPROBE1` on full 256 GB FAT32
+  card, record same scene, stop, read FR `0xC089D3A0` len `0xC8`, parse with
+  `wprobe_parse.py`; then run B80F16 on same full card (same scene) as
+  card/sustained-write control. Artifacts in temp `writer-probe/`.
