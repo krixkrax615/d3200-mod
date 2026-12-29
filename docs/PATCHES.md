@@ -2,6 +2,8 @@
 
 Single source of truth for every patch ID in `tools/d3200-0104-patches.json`.
 
+> **Status notice 2026-12-29:** this hand-maintained catalog covers ids **1-61** (the early 1:1 / safety work). The authoritative database now also includes ids 62-903 (codec probes, STATES/QPR probes, bitrate-overflow builds, SKIPGUARD/NOQP51/QPR5X/NOSKIPALL, playback-draft 107, etc.). For those, read `tools/d3200-0104-patches.json` and the current docs: `docs/ENCODER-CAMPAIGN-2026-12-28.md` (§7 update), `docs/TINY-FRAME-2026-12-29.md`, `docs/CARD-FAT32-BOOT.md`, `docs/PLAYBACK-1984-BLOCKER.md`. The summary table below is historical and not regenerated for ids 62+.
+
 Generated from the database (addresses are exact) with a hand-maintained status/verdict layer.
 
 **Safety class**: A = data constant · B = non-branch instruction immediate · C = control-flow behavior/opcode/register changes (forbidden) · D = boot (forbidden). A compare-immediate that changes which branch is taken is Class C, even if opcode/register bits are preserved.

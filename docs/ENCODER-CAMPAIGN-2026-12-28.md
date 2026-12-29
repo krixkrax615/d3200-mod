@@ -165,3 +165,76 @@ the safe recording card (finalizes up to ~64 Mbps). Theoretical fixes if revisit
   and protected/safety-critical boot paths.
 - Raw new-card evidence: MBR type `0x07`, start LBA 65536 (32 MiB), MBR byte
   `0x0D = 0x00`; VBR `EB 76 90 "EXFAT   "`, 512 B sectors/clusters.
+
+## 7. Update 2026-12-29 (supersedes several earlier conclusions)
+
+### 7.1 Bitrate cap was not a hard 64 Mbps limit
+- `[camera]` `B80F16` (id 182: scale 1250 + s09 factor `0x20->0x10` at
+  `0xAFEC0`) finalized `137D3200/DSC_1691.MOV`: 84,723,519 B, 8.38 s, 201
+  frames, 80.85 Mbps, 28.9% tiny, full avg 579 KB. This proved the >64 Mbps
+  rejection was a signed 32-bit overflow in s09 `32 * NQ`.
+- `[camera]` `B120F16` (id 183) on the exFAT new card finalized
+  `102D3200/DSC_1692.MOV`: 21,996,897 B, 1.376 s, 33 frames, 0 tiny,
+  **124.9 Mbps** video (127.85 Mbps container). A second clip stopped
+  unfinalized at 15.3 MB.
+- `[camera]` `B100F16` (id 184) on the old card finalized
+  `138D3200/DSC_1695.MOV`: 447,643,542 B, 55.56 s, 1332 frames, 62.9 Mbps
+  video, 520/1332 tiny (39.0%). Its frame 1150 (~47.95 s) suddenly became
+  overexposed (YAVG 175->204, SATAVG 42->14, end YAVG 234.6/YLOW 191);
+  scene/AE vs firmware cause remains `[unknown]`.
+
+### 7.2 Full 256 GB FAT32 card works but boots slowly
+- The new 256 GB card was wiped and formatted as one full-capacity FAT32
+  partition (MBR type `0x0C`, start LBA 2048, 32 KiB clusters, 7,806,573
+  clusters, 255.8 GB, label `NIKON`). Camera accepts it and records; the
+  previous exFAT loader blink trap is gone.
+- `[code]` Every boot scans all FAT1 **twice**: resident loader `0x8008A66E`
+  (~29.8 MiB in 15,248 four-sector reads) and main firmware `0x25E8D6`
+  (~29.8 MiB in 1,906 32-sector reads). Metadata/FAT[1]/FSInfo/DCIM cleanup
+  does not help; loader rejects clusters >32 KiB (`0x8008B2EE`, error
+  `0x80002011`).
+- Loader patch is a no-op via normal update (`0xE0000-0xFFFFF` is filler in
+  the update image and not programmed); L830 is forbidden. Main-only FSInfo
+  fast path (site `0x268460`, cave `0xAA6400`) is emulator-proven but loader
+  scan remains. See `docs/CARD-FAT32-BOOT.md`.
+
+### 7.3 Tiny frames are not caused by the s11 skip branch
+- `[camera]` QPR4G/QPR5G with SKIPGUARD2 (id 186, guard `0x0148AF50 BNE->BRA`)
+  showed ring `skip=0`, yet clips still had tiny 65/66-byte slices; direct
+  slice-header parse shows tiny frames carry slice **QP 51** while normal
+  frames carry QP 1.
+- `[camera]` SKIPGUARD3 (id 188) still had tiny QP51 frames because the
+  default template at `0x1488AAC0` also writes QP51. QPR5G ring shows
+  `C7B90=1`, `CACC8=1/2`, `C7AD8=0x3300fc` on some normal-path frames.
+- `[code]` No readable code builds the 65-byte slice; FR only parses/copies
+  encoder-returned NALs. Decisive build `SPSCP2-MB34-NOSKIPALL` (ids
+  170/186/188/900/901/902/903, MD5 `5c6aface5ef70b8cdf28258d9f9e2a29`) is
+  ready to test; see `docs/TINY-FRAME-2026-12-29.md`.
+
+### 7.4 High-bitrate auto-stop / finalization
+- `[camera]` High-bitrate clips (>~85-90 Mbps) auto-stop silently after
+  ~1-1.4 s, unfinalized, at 64 KiB file-size multiples with last frame
+  truncated. PC card write is 43.9 MB/s; camera sustained writer ceiling is
+  the likely cause `[inference]`; exact path under investigation.
+- `[camera]` QPR5G ring counted 34 encoded frames while two written clips
+  contained 20+23=43 frames; mapping/drop point under investigation.
+
+### 7.5 In-camera playback of 1984x1080 clips
+- `[camera]` Finalized 124.9 Mbps clip shows thumbnail (embedded JPEG) but
+  playback exits after ~1 s with no error. `[code]` Stock whitelist at
+  `0x6FB5C-0x6FBC2` accepts only 1920x1080, 1280x720, 640x424, 320x216;
+  1984x1080 `tkhd` is rejected before decoder init (exit word stays 0).
+- Secondary blockers even if whitelist patched: 3 MiB GOP reader buffer
+  (`0x300000`; 4/6 GOPs of the 125 Mbps clip exceed it -> exit 4), missing
+  FR display/pool 1984 geometry, and under-declared High@4.1 SPS
+  (8432 MBs / 124.9 Mbps; decoder hardware limit `[unknown]`).
+  Drafted 20-site playback patch id 107 not yet tested. See
+  `docs/PLAYBACK-1984-BLOCKER.md`.
+
+### 7.6 Current working assumptions
+- The old 32 GB card remains the safe recovery/recording fallback (root
+  B100F16 at last check).
+- Full-card FAT32 fast boot is not safely achievable without forbidden loader
+  modification; repartitioning to 32 GB (or 64/128 GB) is the safe option.
+- Real quantizer, encoder-core/s06-s08 content, writer auto-stop path and
+  playback hardware limits remain the main open blockers.
