@@ -512,6 +512,39 @@ fields. Source: read-only W2 agent with FR emulator harness (temp
 - Artifacts temp `wave7_crypto/` (`REPORT-wave7-crypto.md`, recovered
   bin/asm, B s16 pointer table, K_ext, solvers, confidence report).
 
+## Wave-8 constraint-solve results (2026-12-29)
+
+- `[inference]` B s16 structure expanded: three adjacent sparse tables:
+  - off 0x209C..0x2121 (134 B, 67 BE16 `00 XX`) — candidate bytes recovered
+    from A anchor (MD5 bf52c63bfb84245ba92d9a85107be2d4);
+  - off 0x2124..0x21CF (172 B, 43 x 4 B) byte0=00 every block (z+8.0),
+    bytes1-3 opaque;
+  - off 0x21D0..0x23EB (540 B, **135** BE32 `00 0E HH LL`, not just 31
+    entries); B0=0 z+12.4, B1=0x0E z+9.1 over first 104 entries. Wave7's
+    31-entry table 0x2370..0x23EB is only the tail.
+- `[inference]` New A s06 partial plaintext 251 B:
+  - VA 0x01085378..0x01085517 (416 B): 208 bytes at offsets 0,1 mod4 from
+    fixed B 00 0E;
+  - VA 0x010852CC..0x01085377 (172 B): 43 bytes at offset 0 mod4 from B0=0.
+- `[computed]` K partial extension: 251 new known K positions in cumulative
+  0x1BB5C..0x1BDA8 (MD5 40a42ee72eb125bc70d7d2aa04515138), verified against
+  C_A xor A and C_B xor B.
+- `[inference]` Full 416 B pointer-prefix solve blocked: exact unary DP,
+  forward-backward posterior, semantic+trigram-LM beam, gap-prior tests gave no
+  unique/coherent solution; dense pointer ramps rejected. Low-confidence
+  candidates saved but not claimed. Negative reverse scan: no A-sparse
+  exposure in B s15 tail/early B s16 (best per-byte LLR <= +0.4). Validator
+  recovered wave7 0x01085518..0x0108557B 25/25 when restricted to known P.
+- Exact next runtime dumps:
+  1. A s06 prefix 0x01080000..0x01085593 (21,908 B); minimum
+     0x01085378..0x01085517 + 0x010852CC..0x01085377.
+  2. B s16 data tail 0x0108A09C..0x0108A3EB (848 B; minimum pointer table
+     0x0108A1D0..0x0108A3EB, 540 B).
+  3. A-only remainder 0x01085594..0x01085E3B (1,192 B), A s07
+     0x0108B000..0x0108B0CF, A s08 0x0108BC00..0x0108BFFF.
+- Artifacts temp `wave8_crypto/` (REPORT-wave8-crypto.md, structure map,
+  partial known/mask/K files, solver scripts).
+
 ## Artifacts (temp only)
 
 `%TEMP%/opencode/w2_quant/E104EEmu.java`, `E104EMap.java`, `map_out.txt`,
