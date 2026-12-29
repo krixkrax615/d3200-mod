@@ -96,6 +96,42 @@ Read ring from FR `0xC089D3A0` len `0x460` after recording (before power off):
   up with variants (without 903, without 170, QP-only) to attribute which
   signal.
 
+## CACC8 / job-marker causal chain (agent trace, 2026-12-29)
+
+- `[code]` `CACC8` getter `0x01493EAA` / setter `0x01493EB4` (s03). Only
+  writer of `CACC8=1` is s03 `0x01492E86` (call `0x01492F36`), reached from
+  `0x014904FE` (via s02 message dispatcher `0x0148EE90` opcode 7, caller s03
+  `0x01494540`) and `0x014930AC` (caller unknown, likely event table). It
+  inspects per-job entries at `0xC9244`/`0xCA11C`/`0xC8174` and sets
+  `CACC8=1` unconditionally at the end. s11 scheduler converts `1` into `2`
+  or `0` by frame type/state; P-frame skip flag is `CACC8==1`, B-frame skip
+  uses callback `[0xC7AC0]`.
+- `[code]` `C7B90` dword writers: only s11 scheduler four stores plus s09 init
+  zero. id170 forces the two `LDI #1` stores to 0, so if the patch runs and
+  QPR5X shows all zero, `C7B90` is 0 on every frame.
+- `[code]` `C7B90=1` still changes the normal path even when the skip branch
+  is bypassed:
+  1. `[C7AB4+0x14]=1` at `0x1488A860..A8C6` -> descriptor byte `+0x0D`;
+  2. `[C7AB4+0x18]=1` at `0x1488A8CC..D0`;
+  3. conditional QP51 write `[C7AB4+0x25]=0x33` at `0x1488A99A..A9C2`;
+  4. counter field `FP-0x35C=-1` (no increment) at `0x1488AC5A..ACA2`;
+  5. callback selection: calls s03 `0x01491B86` (sets job-table marker
+     `[0xC9244+R4*0x4C+0x38]=1`, `+0x3C=R5`) at `0x1488ADAA..ADC8` instead of
+     `0x01490086`.
+- `[code]` Two QP51 sources: conditional `0x0148A9BE` (`C7B90==1` path) and
+  default stack template `0x0148AAC0` (`FP-0x207`), always 51. Camera id171
+  (0x33->0x24) changed tiny slice header QP 51->36, proving the tiny-frame
+  QP comes from the template, not from descriptor QP. The reader of template
+  `FP-0x207` is not in readable s02/s03 `[unknown]`.
+- `[inference]` When NOSKIPALL + QPR5X shows all-clean rings (`CACC8=0`,
+  `C7B90=0`, QP1, descriptor `+0x79=1`) and tiny frames still exist, the
+  readable s11 skip/QP/descriptor path is exonerated and encoder-core /
+  undumped-codec-section origin is proven. If tiny frames vanish, variants
+  D1-D3 (job marker `0x1488ADB0` BRA:D, counter branch `0x1488AC5C` CMP#2,
+  flag clears `0x1488A868`/`0x1488A8D0`) attribute which `C7B90` side effect
+  was causal; optional RC clamp QP1 (`0x148C0CC`/`0x148C0D2`) removes residual
+  QP51 from `C7BF8..`.
+
 ## Related evidence
 
 - Probe artifacts (temp, not in git): `qpr4_work.bin`, `qpr4g_work.bin`,
