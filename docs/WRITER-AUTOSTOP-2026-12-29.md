@@ -216,3 +216,53 @@ Also useful: same `NOSKIPALL` firmware on old 32 GB card as card control
   STOP4; do not FINAL4 blindly.
 - Artifacts: temp `writer-audit/w3/deliver/` (`W3-REPORT.md`, parser v3,
   fixtures, logs). Repo builds 920/921/923/922 match audit rebuild MD5s.
+
+## Wave-6 writer/backpressure analysis + WDGRACE patches (2026-12-29)
+
+- `[code]/[emulator]` Media-size shortage `0x6614C` ruled out as cause: check
+  is `used + need > vacant`; need = 8.35/8.14/8.28/17.14/8.00/7.68/7.68 MB for
+  modes 0-6 with id24 HQ table; at observed abort points (8 slots=13,631,488 B
+  and 82 slots=139,722,752 B) emulated on full card and old 955 MiB free card:
+  rc=0 no log/event. Could fire only after ~947 MB used on old card / ~4.28 GB
+  full card, and even then only state-3 trigger.
+- `[code]` Slot-multiple sizes explained: `fs_write 0x69A38` only writes whole
+  `0x1A0000` slots while finalize flag `[0x9D28FC18]`=0; small writes copy into
+  active pool slot `[0x9D28FC10]`, submitted via `0x6971E` once fill >= slot.
+  `0x69DFA` sets direct-mode only in normal finalize (with `0x69D40` flush);
+  state-4 fatal `0x662A8` never does, so residual slot (<=1,703,935 B) is lost
+  -> file ends on slot boundary and last frame cut mid-NAL. `0x1A0000`/32 KiB =
+  52 clusters per slot. `0x6971E` waits when free<=1: 100 ticks x up to 600
+  (`0x258`) then timeout `fs_mbox_write (retry time out)` and -1 (~60 s if
+  tick=1 ms; unit `[unknown]`). FS task path 0x6DC52->0x6D982->0x6DA0E->
+  0x6D3D2->0x5C454->0x164278->0x25AB5C->0x259984; FAT size effect boot-time
+  only, per-cluster write freq `[unknown]`.
+- `[code]` Ribery watchdog `0x6A8BE` logs and sets event 0x37 bit 0x800 (INT
+  0x40); registered by 0x894AE; dispatched 0x89482/89498; no static caller of
+  0x89482 -> timer/condition `[unknown]` (no numeric threshold in FR code).
+  Throughput model: B80F16 sustained 10.1 MB/s (finalized) vs NOSKIPALL
+  8.31 MB/s over 16.8 s failing -> retirement slightly below stream rate fills
+  13.6 MB pool, then state3 -> fs_write free<=1 stall -> watchdog 0x800 /
+  timeout -> state4 fatal `[inference]`.
+- New patches/builds (repo, standard base, verify+preflight OK):
+  - **924 WDGRACE**: `0x65560` `C0 40 -> E0 12` (BRA 0x65586) — watchdog 0x800
+    handled like force-stop: state3/1 preserved -> normal-finalize route;
+    state0 still ->4.
+  - **925 WDG3**: `C0 40 -> C0 30` (watchdog always state3, last resort).
+  - **926 STOP5**: `0x660E0` `A8 24 -> A8 54` (slow-media trigger free<=5).
+  - Built: `SPSCP2-MB34-WPROBE1B-STOP4-WDGRACE` MD5
+    `60ef4acd5677b3375a4a3687282bc263` (recovery `693b12ca...`);
+    `WPROBE1B-STOP5` `9fa8d64fba683e95147a7e0d644e5b33`;
+    `WPROBE1B-WDGRACE` `fd23461c0a5de1ecb53c9aa3fba2e963`;
+    `NOSKIPALL-FULL-STOP4-WDGRACE` `b0167b39ddce9fab8355285d7ba862da`
+    (recovery `d5dfd68a...`). Emulator 48-case matrix all expected.
+- Not safely patchable as 2 bytes: graceful slow-media stop (needs frame ptr
+  + close/latch cave), writer->encoder throttle (no FR signal; only codec-side
+  skip flag), state4 chunk-close finalize; FINAL4 last resort.
+- Next camera tests: NOSKIPALL on old card after freeing >8 GB; B80F16 on full
+  FAT32 card same scene; NOSKIPALL-NOQPR full card; if WPROBE1B-STOP4 shows
+  final_state=4 + evt800>0 + free_le4>=1 use WPROBE1B-STOP4-WDGRACE; if
+  evt800=0 + free_le4>0 test WPROBE1B-STOP5. WPROBE2 hook sites in temp report
+  §6 if WPROBE1B can't discriminate (watchdog counter 0x6A8BE, fs_write wait
+  counters 0x697CC/0x697F6, 0x6971E call/len).
+- Artifacts temp `writer-audit/w6/deliver/` (`W6-REPORT.md`, media_probe3.log,
+  patch_entries, images, fixtures).

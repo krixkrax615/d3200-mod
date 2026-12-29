@@ -123539,6 +123539,69 @@
       ],
       "blocked": null,
       "notes": "COREQ2 (id 906, temp build): phase/timing + candidate-window fallback probe for COREQ1. Hooks 5 sites, each overwritten by 8-byte LDI:32/JMP trampoline XOR-patched in container ciphertext; cave at block1 file 0x6A800 = runtime 0x82A8161C..0x82A818A7 (652 B, inside s09 zero gap 0x82A81364..0x82A81FFF). Phases: P0 0x82A854C8 (s09 init sequence, before second-core reset/config calls); P1 0x82A8523A (s09 second-core reset/control fn entry, writes 0x014D4004/0x014D4000); P2 0x01493FD6 (s03 codec-side function entry, encrypted s03 section, delta-patched like id903); P3 0x82A8746C (driver state 6->7 handler before 0x010D0000=3/0x010D0004=0 writes); P4 0x82A8520E (s09 stop entry, camera-proven site). Each entry saves R0-R11+RP, passes phase id in R4 to a shared handler, restores regs, replays exact original 8 bytes and jumps to true next instruction (P0 0x82A854D0, P1 0x82A85242, P2 0x01493FDE, P3 0x82A87476, P4 0x82A85216). Handler writes work+0x1C80+phase*0xB0 (FR 0xC089D480..0xC089D7EF; above FR 0x89EC4 clear range work+0x1B80..0x1C7F; within work alias 0x82000000..0x82001FFF): +0 magic 'CQ2S' (0x43513253, written last), +4 phase, +8 hits (incremented), +0xC count=40, +0x10.. 40 BE dwords read from a fixed table of 40 real-code-touched addresses. Addresses: 0x01080000/04, 0x01085244/48 (recovered A s06 prologue), 0x01085594/98 (known A s06 tail), 0x0108B000, 0x0108BC00 (program-RAM download targets); 0x01040000/04/A0 (s05 shared table, read by codec/second core); 0x010D3418/0x010D3458 (status table idx0 / real-read idx4 from s02 0x0148C6F2 with R5=4); 0x010D4A10/4A64/4A40/4A00/4A04/4BA8 (shared job/command buffers); 0x010D4000/4004/4010/4014/4018/4020/4030/4040/40A0/41FC (real-touched control regs, s09/s02/B s15); 0x010D0000/0004/0020/0030/0400/0488 (real-touched config/mailbox regs, s02/s09/B s15); 0x010E4000/40A0/4900/653C/6958 (second-core view of encoder-bank regs, codec uses 0x014Exxxx). Read-only probe: no hardware/MMIO writes, no writes outside work+0x1C80..0x1FEF (5*0xB0), no repo/resident/protected changes, reads only table addresses; original 8 bytes at every site preserved and replayed. Safe addresses only; no blind sweep. Emulator-verified (hook register/stack/PC preservation vs base path, 5/5 phase snapshots match memory, no stray writes). Renamed from temp COREQ2 to COREQP/id907 to avoid collision with repo COREQ2/id906 (workspace dump)."
+    },
+    {
+      "id": 924,
+      "level": "Experimental",
+      "name": "WDGRACE: watchdog bit0x800 handled like force-stop: 0x65560 LDI #4,R0 (C0 40) -> BRA 0x65586 (E0 12); state!=0 preserved -> 0x6577E normal finalize, state==0 still state4",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 152928,
+          "orig": [
+            192,
+            64
+          ],
+          "patch": [
+            224,
+            18
+          ],
+          "name": "WDGRACE_65560"
+        }
+      ]
+    },
+    {
+      "id": 925,
+      "level": "Experimental",
+      "name": "WDG3: watchdog bit0x800 always sets state3 instead of 4: 0x65560 LDI #4,R0 (C0 40) -> LDI #3,R0 (C0 30); finalize attempted from state3 (also when state was 0)",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 152928,
+          "orig": [
+            192,
+            64
+          ],
+          "patch": [
+            192,
+            48
+          ],
+          "name": "WDG3_65560"
+        }
+      ]
+    },
+    {
+      "id": 926,
+      "level": "Experimental",
+      "name": "STOP5: earlier slow-media stop: 0x660E0 CMP #2,R4 (A8 24) -> CMP #5,R4 (A8 54), trigger state3/event0x48 with 5 free slots left",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 155872,
+          "orig": [
+            168,
+            36
+          ],
+          "patch": [
+            168,
+            84
+          ],
+          "name": "STOP5_660E0"
+        }
+      ]
     }
   ]
 }
