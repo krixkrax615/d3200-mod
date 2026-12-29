@@ -463,3 +463,44 @@ Sources: two read-only playback agents (2026-12-29); existing docs
 - Next camera: flash primary DISP1984 f3b234f9; play DSC_9001 (L50 1984 tkhd),
   then DSC_9102/9101 controls, DSC_9103/9104/9105; if still hourglass use
   DISP1984-PDEC 3c61e569 + USB RAM dumps.
+
+## Wave-22 DISPLAY2: coded-1984 vs display width, 107F id9212 fallback
+
+- `[computed]` D0 vs D1 files are byte-identical except one tkhd width byte
+  (file 0x357b2e 0xC0=1984 vs 0x80=1920); same mdat/SPS. L50 1984-tkhd vs
+  1920-tkhd likewise differ by one byte (0x24c14d).
+- `[code]/[emulator]/[camera]` On C0/P3 (107+9107+9210+9211), both 1920-coded
+  clips (9101/9102) and 1984-coded clips use mode 0 -> helper returns
+  stride=1984,width=1984,height=1080,span=0x20F000 -> same type-4/type-5
+  descriptors (only pool slot base differs). Since 9101/9102 play almost
+  perfectly, display pipeline accepted W=1984 layer/ROI/scaler; coded-1984
+  failure (9001 single frame; 9104 ~1s glitched) is most plausibly
+  decoder/decoded-layout side, not 9211/ROI.
+- `[unknown]` 9103/D0 anomaly: FR reads tkhd dims only in whitelist; both D0/D1
+  then enter mode 0 identically. Retest D0 vs D1 back-to-back on same build.
+- `[code]` TftTask Update_Layer1/2/3 only enqueue to per-layer mailbox; no
+  FR-side width gate on layer W. 0x1C2F2A/0x1C3056 tables are output formats.
+  `0x6158C` UV copy loop1 with stride 0x7440=15x0x7C0 overwrites luma rows
+  1073..1087 (visible 1073..1079); stock behavior, possible edge/last-frame
+  artifact contributor, not coded-1984-specific.
+- `[code]/[emulator]` **107F id9212** = id107 with helper display width
+  reverted to 1920: 0x6D6F6/0x6D7B6 9B09/0A 07C0 -> 0780; stride
+  0x6D6F2/0x6D7B2 stays 0x7C0; span/pool/codec geometry stay 1984. With stock
+  0x60ED4 descriptor type-4 {stride 1984,W 1920,D 1080,F 1824,H 1026}, type-5
+  {stride 1984,W/2 960,D/2 540,F/2 912,H 1026}; left crop: pixels visible
+  source cols 0..1919 of 1984, rows 0..1079 scaled 0.95 to dest x=48..1871,
+  y=26..1051; 3.23% right FOV lost for 1984-coded content.
+- `[code]/[emulator]/[camera pending]` Repo builds (verify+preflight OK):
+  - F0 `SPSCP2-MB34-NOSKIPALL-WPROBE2-FS3-PLAY1984-107F` (9212+9107+9210, no
+    9211): image `014abaf21e8093fb9f5d9782fd1551d9`, recovery
+    `86505561319647f1db47b8cfe97b7db9` (recommended first)
+  - F1 `...-107F-DISP1984` (adds 9211): image
+    `93ec0f3dbba02d2c7815191235974724`, recovery
+    `8d87575ff4e59496662014905194504b`
+- Camera matrix on C0 (107+9107+9210+9211, image f3b234f9): 9101/9102
+  (tkhd1920/coded1920) play almost perfectly (end purple artifact); 9001
+  (1984/1984) single frame+artifacts; 9104 (1920/1984) ~1s glitched; 9103
+  (1984/1920) ~1s. RAM after 9101/9104/9103 all complete: 69/12/12 submits,
+  valid display table/PTS, draw-success markers, exit0; work_full MD5s
+  6550e27c (9101), efc0f02b (9104), cb90ad09 (9103); FR state 8122fc2c,
+  e60983d8, 61705150.

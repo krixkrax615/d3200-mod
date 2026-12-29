@@ -149046,6 +149046,380 @@
         }
       ],
       "notes": "Companion to id 107 (+9107). 3 hook sites (8 B each) + 140-byte cave at mem 0x55E100 (file 0x51E100; all-FF stock gap, unused by any patch in the DB; 0 overlaps). 0x60EEC: class flag R4=1 for width 0x7C0 as for 0x780/0x500, so [J+0x20]=0x2D0/0x500 presets match 1920/1280. 0x610A4: [J+0x20]=0x780 ROI dispatch; W=0x780 or 0x7C0 -> E=0x30,F=0x720,G=0x1A,H=0x402 (48,26,1824,1026; 16:9 dest on 1920 canvas, aspect-correct for 1984x1080 P1A source; same preset as 1920), W=0x500 -> existing 0x610E2 preset, other widths -> original generic formula 0x610FE. 0x6114E: final gate accepts 0x780 or 0x7C0 -> 0x61156 (0x6158C draw); 0x500/0x280 -> 0x6118C unchanged; others return 0x611CA. TEMP/build-only deliverable; emulator-validated, not camera-tested."
+    },
+    {
+      "id": 9212,
+      "level": "Experimental",
+      "name": "P1A playback 107F (DISP1920 fallback): id107 with mode-0 helper display width 1920 (0x780) and stride 1984 (0x7C0); pool/span/codec remain 1984",
+      "blocks": [],
+      "changes": [
+        {
+          "file_idx": 1,
+          "file_offset": 195424,
+          "orig": [
+            155,
+            0,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            0,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 192682,
+          "orig": [
+            155,
+            11,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            11,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 192690,
+          "orig": [
+            155,
+            9,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            9,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 207220,
+          "orig": [
+            155,
+            10,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            10,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 207228,
+          "orig": [
+            155,
+            8,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            8,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186092,
+          "orig": [
+            159,
+            128,
+            0,
+            31,
+            224,
+            0
+          ],
+          "patch": [
+            159,
+            128,
+            0,
+            32,
+            240,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186098,
+          "orig": [
+            155,
+            10,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            10,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186102,
+          "orig": [
+            155,
+            9,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            9,
+            7,
+            128
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186284,
+          "orig": [
+            159,
+            128,
+            0,
+            31,
+            224,
+            0
+          ],
+          "patch": [
+            159,
+            128,
+            0,
+            32,
+            240,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186290,
+          "orig": [
+            155,
+            11,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            11,
+            7,
+            192
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 186294,
+          "orig": [
+            155,
+            10,
+            7,
+            128
+          ],
+          "patch": [
+            155,
+            10,
+            7,
+            128
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189904,
+          "orig": [
+            159,
+            135,
+            1,
+            174,
+            80,
+            0
+          ],
+          "patch": [
+            159,
+            135,
+            1,
+            188,
+            168,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189972,
+          "orig": [
+            159,
+            130,
+            0,
+            47,
+            208,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            0,
+            49,
+            104,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 189988,
+          "orig": [
+            159,
+            130,
+            0,
+            95,
+            160,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            0,
+            98,
+            208,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190004,
+          "orig": [
+            159,
+            130,
+            0,
+            143,
+            112,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            0,
+            148,
+            56,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190020,
+          "orig": [
+            159,
+            130,
+            0,
+            191,
+            64,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            0,
+            197,
+            160,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190036,
+          "orig": [
+            159,
+            130,
+            0,
+            239,
+            16,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            0,
+            247,
+            8,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190052,
+          "orig": [
+            159,
+            130,
+            1,
+            30,
+            224,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            1,
+            40,
+            112,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190068,
+          "orig": [
+            159,
+            130,
+            1,
+            78,
+            176,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            1,
+            89,
+            216,
+            0
+          ]
+        },
+        {
+          "file_idx": 1,
+          "file_offset": 190084,
+          "orig": [
+            159,
+            130,
+            1,
+            126,
+            128,
+            0
+          ],
+          "patch": [
+            159,
+            130,
+            1,
+            139,
+            64,
+            0
+          ]
+        }
+      ],
+      "blocked": null,
+      "notes": "TEMP deliverable / variant of id 107 (REPLACES id 107; never select both). Identical to id 107 (20 sites) except: 0x6D6F6 (file 0x2D6F6) 9B09 07C0 -> 9B09 0780 (helper A width=1920; R10 stride stays 0x7C0 via 0x6D6F2) and 0x6D7B6 (file 0x2D7B6) 9B0A 07C0 -> 9B0A 0780 (helper B width=1920; R11 stride stays 0x7C0 via 0x6D7B2). With stock 0x60ED4 (no 9211) final gate accepts W=0x780 and calls 0x6158C; descriptor type-4 {stride 0x7C0, W 0x780, D 0x438, F 0x720, H 0x402}, type-5 {stride 0x7C0, W/2 0x3C0, D/2 0x21C, F/2 0x390, H 0x402}; UV base slot+0x20F000. Displays left 1920 columns of the 1984-wide raster (right 64 columns cropped), scaled to 1824x1026 at (48,26). Optional 9211 is behaviorally identical for W=0x780. Needs ids 103-106/100/101/102 + 9107 if stock 1920 tkhd is to pass; codec/pool geometry remains 1984."
     }
   ]
 }
